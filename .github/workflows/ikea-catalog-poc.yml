@@ -1,0 +1,124 @@
+name: IKEA Israel catalog POC
+on:
+  push:
+    branches: [ikea-catalog-scrape-20261218]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - run: pip install requests beautifulsoup4
+      - name: Collect publicly accessible catalog pages
+        shell: bash
+        run: |
+          mkdir -p result
+          python -u - <<'PY'
+          import requests, re, time, json, gzip, pathlib, xml.etree.ElementTree as ET
+          from urllib.parse import urlsplit, urljoin
+          from urllib.robotparser import RobotFileParser
+          from bs4 import BeautifulSoup
+          from collections import deque
+          ROOT='https://www.ikea.com/il/he/cat/products-products/'
+          session=requests.Session()
+          agent='CatalogPOC/1.0'
+          session.headers['User-Agent']=agent
+          out=pathlib.Path('result')
+          errors=[]; products={}; visited=set(); urls=set(); categories=set()
+          robot=RobotFileParser()
+          r=session.get('https://www.ikea.com/robots.txt',timeout=30);r.raise_for_status();robot.parse(r.text.splitlines())
+          def get(url):
+              if urlsplit(url).hostname!='www.ikea.com' or not robot.can_fetch(agent,url):
+                  raise ValueError('URL not allowed by robots or host')
+              time.sleep(1.5)
+              r=session.get(url,timeout=30)
+              if r.status_code in (403,429):
+                  raise SystemExit('Server denied or rate limited: '+str(r.status_code))
+              r.raise_for_status()
+              return r
+          def save():
+              (out/'catalog.json').write_text(json.dumps({'source':'IKEA Israel public pages','complete':False,'products':list(products.values())},ensure_ascii=False))
+              (out/'audit.json').write_text(json.dumps({'discovered_product_urls':len(urls),'categories':len(categories),'visited':len(visited),'products':len(products),'errors':errors,'missing_urls':sorted(urls-visited),'complete':False},ensure_ascii=False))
+          def sitemap(url,top=False):
+              r=get(url); data=r.content
+              if data[:2]==b'\x1f\x8b':data=gzip.decompress(data)
+              root=ET.fromstring(data)
+              for node in root:
+                  loc=node.find('{*}loc')
+                  if loc is None or not loc.text:continue
+                  u=loc.text
+                  if node.tag.endswith('sitemap'):
+                      if re.search(r'(?i)(?:^|[/_.-])il(?:[/_.-]|$)|israel',u):sitemap(u)
+                  elif '/il/he/p/' in u:urls.add(u)
+                  elif '/il/he/cat/' in u:categories.add(u)
+          def walk_json(x):
+              if isinstance(x,dict):
+                  yield x
+                  for v in x.values():yield from walk_json(v)
+              elif isinstance(x,list):
+                  for v in x:yield from walk_json(v)
+          def parse_product(u):
+              s=BeautifulSoup(get(u).content,'html.parser')
+              for tag in s.select('script[type="application/ld+json"]'):
+                  try: data=json.loads(tag.string or tag.get_text())
+                  except Exception:continue
+                  for p in walk_json(data):
+                      typ=p.get('@type',[])
+                      if 'Product' not in ([typ] if isinstance(typ,str) else typ):continue
+                      offers=p.get('offers',[])
+                      if isinstance(offers,dict):offers=[offers]
+                      for offer in offers:
+                          if not isinstance(offer,dict) or offer.get('priceCurrency')!='ILS':continue
+                          price=offer.get('price')
+                          if price is None:continue
+                          m=re.search(r'-(s?\d{8})/?$',urlsplit(u).path,re.I)
+                          if not m:continue
+                          sku=m.group(1)
+                          img=p.get('image','')
+                          if isinstance(img,list):img=img[0] if img else ''
+                          if isinstance(img,dict):img=img.get('url','')
+                          products[sku]={'id':sku,'name':p.get('name',''),'description':'','price':float(str(price).replace(',','')),'image':img,'url':u,'category':str(p.get('category',''))}
+                          return
+              raise ValueError('No ILS Product JSON-LD')
+          try:
+              try:sitemap('https://www.ikea.com/sitemaps/sitemap.xml',True)
+              except Exception as e:errors.append(['sitemap',str(e)])
+              print('Sitemap products',len(urls),flush=True)
+              queue=deque([ROOT]); seen=set()
+              while queue:
+                  u=queue.popleft()
+                  if u in seen:continue
+                  seen.add(u)
+                  try:
+                      soup=BeautifulSoup(get(u).content,'html.parser')
+                      for a in soup.select('main a[href]'):
+                          v=urljoin(u,a['href']); p=urlsplit(v)
+                          if p.hostname!='www.ikea.com':continue
+                          if p.path.startswith('/il/he/p/'):urls.add('https://www.ikea.com'+p.path)
+                          elif p.path.startswith('/il/he/cat/'):
+                              v='https://www.ikea.com'+p.path
+                              if v not in seen and v not in categories:queue.append(v)
+                      categories.add(u)
+                      t=soup.get_text(' ',strip=True)
+                      m=re.search(r'מציג\s+[\d,]+\s+מתוך\s+([\d,]+)\s+תוצאות',t)
+                      if m:
+                          n=int(m.group(1).replace(',',''))
+                          for i in range(2,(n+23)//24+1):
+                              v=u.split('?')[0]+'?page='+str(i)
+                              if v not in seen:queue.append(v)
+                  except Exception as e:errors.append([u,str(e)])
+                  if len(seen)%20==0:print('Category pages',len(seen),'product URLs',len(urls),flush=True);save()
+              for u in sorted(urls):
+                  try:parse_product(u)
+                  except Exception as e:errors.append([u,str(e)])
+                  visited.add(u)
+                  if len(visited)%25==0:print('Visited',len(visited),'products',len(products),flush=True);save()
+          finally:save()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-il-catalog
+          path: result/
