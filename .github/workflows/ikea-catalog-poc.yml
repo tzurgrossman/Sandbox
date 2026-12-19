@@ -1,218 +1,277 @@
-name: IKEA Israel bulk catalog
+name: IKEA Israel incremental completion
 on:
   push:
     branches: [ikea-catalog-scrape-20261218]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ikea-il-bulk-crawl
   cancel-in-progress: true
 jobs:
-  crawl:
+  complete:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 350
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ikea-catalog-final
+          run-id: 50382466468
+          github-token: ${{ github.token }}
+          path: seed/bulk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ikea-il-catalog
+          run-id: 50367385704
+          github-token: ${{ github.token }}
+          path: seed/direct
       - run: pip install requests beautifulsoup4
-      - name: Prepare collector
+      - name: Prepare and test incremental collector
         shell: bash
         run: |
           mkdir -p result
-          cat > /tmp/crawl.py <<'PY'
+          cat > /tmp/incremental.py <<'PY'
           import concurrent.futures as cf
-          import gzip, json, math, os, pathlib, re, sys, threading, time
-          import xml.etree.ElementTree as ET
-          from urllib.parse import urljoin, urlsplit, parse_qs
+          import json, math, pathlib, re, sys, threading, time
+          from urllib.parse import urlsplit, urljoin
           from urllib.robotparser import RobotFileParser
           import requests
           from bs4 import BeautifulSoup
 
-          ROOT='https://www.ikea.com/il/he/cat/products-products/'
           HOST='https://www.ikea.com'
           AGENT='CatalogPOC/1.0'
-          DIR=pathlib.Path('result')
-          STATE=DIR/'state.json'
+          OUT=pathlib.Path('result')
+          STATE=OUT/'state.json'
           stop=threading.Event()
           lock=threading.Lock()
           local=threading.local()
           next_request=0
+          delay=1.0
+
+          def sku(url):
+              m=re.search(r'-(s?\d{8})/?$',urlsplit(url).path,re.I)
+              return m.group(1).lower() if m else None
+          def normalize(s):
+              s=re.sub(r'[^a-z0-9]','',str(s).lower())
+              return s if re.fullmatch(r's?\d{8}',s) else None
+          def valid_url(u):
+              try:
+                  p=urlsplit(u)
+                  return p.scheme=='https' and p.hostname=='www.ikea.com' and p.path.startswith('/il/he/p/') and bool(sku(u))
+              except Exception:return False
+          def read(path):
+              return json.loads(pathlib.Path(path).read_text())
+          def write(name,x):
+              p=OUT/name
+              t=p.with_suffix('.tmp')
+              t.write_text(json.dumps(x,ensure_ascii=False,allow_nan=False))
+              t.replace(p)
+          def price(v):
+              try:
+                  n=float(str(v).replace(',','').strip())
+                  return n if math.isfinite(n) and n>=0 else None
+              except (ValueError,TypeError):return None
+          def walk(x):
+              if isinstance(x,dict):
+                  yield x
+                  for v in x.values():yield from walk(v)
+              elif isinstance(x,list):
+                  for v in x:yield from walk(v)
+          def istype(x,t):
+              typ=x.get('@type',[])
+              if isinstance(typ,str):typ=[typ]
+              return isinstance(typ,list) and any(str(v).rstrip('/').split('/')[-1]==t for v in typ)
+          def img_url(v):
+              if isinstance(v,list):
+                  for x in v:
+                      if (u:=img_url(x)):return u
+                  return ''
+              if isinstance(v,dict):v=v.get('url') or v.get('contentUrl') or ''
+              if not isinstance(v,str) or not v:return ''
+              u=urljoin(HOST,v)
+              return u if urlsplit(u).scheme=='https' else ''
+          def parse(html,u):
+              soup=BeautifulSoup(html,'html.parser')
+              target=sku(u)
+              def meta(*keys):
+                  for k in keys:
+                      el=soup.find('meta',attrs={'property':k}) or soup.find('meta',attrs={'name':k}) or soup.find('meta',attrs={'itemprop':k})
+                      if el and el.get('content'):return el['content']
+                  return ''
+              canonical=soup.find('link',rel='canonical')
+              if canonical and canonical.get('href'):
+                  c=sku(urljoin(u,canonical['href']))
+                  if c and c!=target:raise ValueError('canonical SKU mismatch')
+              nodes=[]
+              for tag in soup.select('script[type="application/ld+json"]'):
+                  try:nodes.extend(walk(json.loads(tag.string or tag.get_text())))
+                  except (TypeError,ValueError):pass
+              for p in nodes:
+                  if not istype(p,'Product'):continue
+                  if p.get('sku') and normalize(p['sku']) not in (None,target):continue
+                  pu=p.get('url')
+                  if isinstance(pu,str) and sku(pu) and sku(pu)!=target:continue
+                  name=p.get('name') or meta('og:title')
+                  if not isinstance(name,str) or not name.strip():continue
+                  offers=p.get('offers',[])
+                  if isinstance(offers,dict):offers=[offers]
+                  for offer in offers:
+                      if not isinstance(offer,dict):continue
+                      if offer.get('priceCurrency')!='ILS':continue
+                      if offer.get('sku') and normalize(offer['sku']) not in (None,target):continue
+                      n=price(offer.get('price'))
+                      if n is None:continue
+                      category=p.get('category') or ''
+                      if not isinstance(category,str):category=''
+                      return dict(id=target,name=name.strip(),description='',price=n,url=u,image=img_url(p.get('image')) or img_url(meta('og:image')),category=category)
+              currency=meta('product:price:currency','og:price:currency','priceCurrency')
+              n=price(meta('product:price:amount','og:price:amount','price'))
+              name=meta('og:title')
+              if currency=='ILS' and n is not None and name:
+                  return dict(id=target,name=name.strip(),description='',price=n,url=u,image=img_url(meta('og:image')),category='')
+              raise ValueError('no verified ILS price')
+          def selftest():
+              u=HOST+'/il/he/p/test-00123456/'
+              h='<script type="application/ld+json">'+json.dumps({'@graph':[{'@type':'Product','sku':'001.234.56','name':'TEST','offers':{'@type':'Offer','priceCurrency':'ILS','price':'129.50'},'image':{'url':'https://www.ikea.com/image.jpg'}}]})+'</script>'
+              assert parse(h,u)['price']==129.5
+              assert parse(h,u)['id']=='00123456'
+              assert parse(h,u)['image'].endswith('image.jpg')
+              assert price('nan') is None
+              for bad in [h.replace('ILS','USD'),h.replace('001.234.56','001.234.57')]:
+                  try:parse(bad,u)
+                  except ValueError:pass
+                  else:raise AssertionError('invalid price or SKU accepted')
+              print('Parser self-tests passed',flush=True)
+          def seed():
+              bulk=read('seed/bulk/catalog.json')['products']
+              direct=read('seed/direct/catalog.json')['products']
+              audit=read('seed/direct/audit.json')
+              expected=set(read('seed/bulk/state.json')['expected'])
+              urls={}
+              for u in audit['missing_urls']+[p['url'] for p in direct]:
+                  if valid_url(u):urls[sku(u)]=u
+              assert expected==set(urls),('Sitemap URL inventory mismatch',len(expected),len(urls))
+              products={}
+              for p in bulk+direct:
+                  i=normalize(p['id'])
+                  if not i or not valid_url(p.get('url','')) or sku(p['url'])!=i or price(p.get('price')) is None:continue
+                  old=products.get(i,{})
+                  products[i]={**old,**{k:v for k,v in p.items() if v not in ('',None,[])},'id':i,'price':price(p['price'])}
+              return dict(products=products,urls=urls,attempts={},terminal={},failures={},initial_count=len(products),initial_sitemap_covered=len(expected & products.keys()),stopped=False)
           def session():
               if not hasattr(local,'session'):
                   local.session=requests.Session()
                   local.session.headers['User-Agent']=AGENT
               return local.session
-          r=session().get(HOST+'/robots.txt',timeout=20)
-          r.raise_for_status()
-          robot=RobotFileParser()
-          robot.parse(r.text.splitlines())
-          delay=max(1.0,float(robot.crawl_delay(AGENT) or robot.crawl_delay('*') or 0))
-          def get(u):
+          def robots():
+              global delay
+              r=session().get(HOST+'/robots.txt',timeout=25)
+              r.raise_for_status()
+              robot=RobotFileParser()
+              robot.parse(r.text.splitlines())
+              rate=robot.request_rate(AGENT) or robot.request_rate('*')
+              delay=max(1.0,float(robot.crawl_delay(AGENT) or robot.crawl_delay('*') or 0),rate.seconds/rate.requests if rate and rate.requests else 0)
+              return robot
+          def fetch_one(item,robot):
               global next_request
-              if urlsplit(u).hostname!='www.ikea.com' or not robot.can_fetch(AGENT,u):
-                  raise ValueError('robots or host excludes URL')
+              i,u=item
+              if not robot.can_fetch(AGENT,u):return i,None,'robots excluded',True
               with lock:
                   wait=max(0,next_request-time.monotonic())
                   next_request=max(next_request,time.monotonic())+delay
-              if stop.wait(wait):raise RuntimeError('stopped')
-              r=session().get(u,timeout=(10,25))
-              if r.status_code in (403,429,503):
-                  stop.set()
-                  raise RuntimeError('server access or rate limit '+str(r.status_code))
-              r.raise_for_status()
-              return r
-          def canonical(u,kind):
-              p=urlsplit(urljoin(HOST,u))
-              if p.hostname=='www.ikea.com' and p.path.startswith('/il/he/'+kind+'/'):
-                  return HOST+p.path.rstrip('/')+'/'
-          def sku(u):
-              m=re.search(r'-(s?\d{8})/?$',urlsplit(u).path,re.I)
-              return m.group(1).lower() if m else None
-          def number(x):
-              if x is None:return None
-              m=re.search(r'\d[\d,\u00a0 ]*(?:\.\d+)?',str(x))
-              if not m:return None
-              try:return float(re.sub(r'[,\s]','',m.group()))
-              except ValueError:return None
-          def product_links(node):
-              return {v for a in node.select('a[href]') if (v:=canonical(a['href'],'p')) and sku(v)}
-          def read_card(card,cat):
-              links=product_links(card)
-              if not links:return None
-              preferred=card.select_one('a[href*="/p/"]')
-              u=canonical(preferred['href'],'p') if preferred else None
-              if not u or not sku(u):u=sorted(links)[0]
-              cur=card.get('data-currency','ILS')
-              if cur not in ('ILS','₪','NIS'):return None
-              price=number(card.get('data-price'))
-              if price is None:
-                  price_node=card.select_one('[class*="price-module__current-price"],[class*="price-module__price"],[class*="price__integer"]')
-                  if price_node:price=number(price_node.get_text(' ',strip=True))
-              if price is None:
-                  for t in card.stripped_strings:
-                      m=re.search(r'₪\s*([\d,]+(?:\.\d+)?)',t)
-                      if m:price=number(m.group(1));break
-              if price is None:return None
-              heading=card.select_one('h2,h3,h4,[class*="product-name"]')
-              name=card.get('data-product-name') or (heading.get_text(' ',strip=True) if heading else '')
-              if not name:name=preferred.get('aria-label','') if preferred else ''
-              if not name:return None
-              desc=card.select_one('[class*="product-description"],[class*="product-type"]')
-              img=card.select_one('img')
-              src=(img.get('src') or img.get('data-src') or '') if img else ''
-              if src and not src.startswith('https://'):src=urljoin(HOST,src)
-              return dict(id=sku(u),name=name,description=desc.get_text(' ',strip=True) if desc else '',price=price,url=u,image=src,category=cat)
-          def read_page(u):
-              soup=BeautifulSoup(get(u).content,'html.parser')
-              main=soup.select_one('main') or soup
-              title=main.select_one('h1')
-              cat=title.get_text(' ',strip=True) if title else ''
-              cards=main.select('[data-testid="plp-product-card"],[data-ref-id][data-price],.plp-product-compact,.pip-product-compact')
-              if not cards:
-                  cards=[]
-                  for a in main.select('a[href*="/p/"]'):
-                      for p in list(a.parents)[:5]:
-                          if p is main:break
-                          if len(product_links(p))==1 and '₪' in p.get_text(' ',strip=True):
-                              cards.append(p);break
-              records={}
-              for card in cards:
-                  rec=read_card(card,cat)
-                  if rec:records[rec['id']]=rec
-              cats={v for a in main.select('a[href]') if (v:=canonical(a['href'],'cat'))}
-              links=product_links(main)
-              t=main.get_text(' ',strip=True)
-              m=re.search(r'מציג\s+([\d,]+)\s+מתוך\s+([\d,]+)\s+תוצאות',t)
-              if not m:m=re.search(r'([\d,]+)\s+פריטים',t)
-              total=int(m.group(m.lastindex).replace(',','')) if m else None
-              return records,cats,links,total
-          def sitemap(u,depth=0):
-              data=get(u).content
-              if data[:2]==b'\x1f\x8b':data=gzip.decompress(data)
-              root=ET.fromstring(data)
-              for n in root:
-                  loc=n.find('{*}loc')
-                  if loc is None or not loc.text:continue
-                  v=loc.text
-                  if n.tag.endswith('sitemap') and depth<3 and re.search(r'(?i)(?:^|[/_.-])il(?:[/_.-]|$)|israel',v):
-                      sitemap(v,depth+1)
-                  else:
-                      p=canonical(v,'p')
-                      c=canonical(v,'cat')
-                      if p and sku(p):expected.add(sku(p))
-                      if c:pending.add(c)
-          if STATE.exists():
-              d=json.loads(STATE.read_text())
-              products=d['products'];pending=set(d['pending']);visited=set(d['visited']);expected=set(d['expected']);errors=d['errors'];page_ids=d['page_ids'];totals=d['totals'];discovered=set(d['discovered'])
-          else:
-              products={};pending={ROOT};visited=set();expected=set();errors=[];page_ids={};totals={};discovered=set()
-              try:sitemap(HOST+'/sitemaps/sitemap.xml')
-              except Exception as e:errors.append(['sitemap',str(e)])
-          def save():
-              rows=sorted(products.values(),key=lambda p:(p['price'],p['id']))
-              audit={'products':len(rows),'pages_visited':len(visited),'pages_pending':len(pending),'sitemap_skus':len(expected),'missing_sitemap_skus':len(expected-products.keys()),'linked_skus_without_price':len(discovered-products.keys()),'errors':errors,'category_report':{u:{'expected_listings':n,'distinct_skus_in_pages':len(set().union(*(set(ids) for p,ids in page_ids.items() if p.split('?')[0]==u)))} for u,n in totals.items()},'complete':False}
-              for name,obj in [('catalog.json',{'source':'IKEA Israel category pages','complete':False,'products':rows}),('audit.json',audit),('state.json',dict(products=products,pending=sorted(pending),visited=sorted(visited),expected=sorted(expected),errors=errors,page_ids=page_ids,totals=totals,discovered=sorted(discovered)))]:
-                  tmp=DIR/(name+'.tmp');tmp.write_text(json.dumps(obj,ensure_ascii=False));tmp.replace(DIR/name)
-              print('CHECKPOINT products=%d visited=%d pending=%d errors=%d'%(len(rows),len(visited),len(pending),len(errors)),flush=True)
-          deadline=time.monotonic()+int(sys.argv[1])*60
-          def handle(u):
-              try:return u,read_page(u),None
-              except Exception as e:return u,None,str(e)
-          try:
+              if stop.wait(wait):return i,None,'stopped',False
+              try:
+                  r=session().get(u,timeout=(10,25),allow_redirects=True)
+                  if r.status_code in (403,429,503):
+                      stop.set()
+                      return i,None,'server access/rate response '+str(r.status_code),False
+                  if r.status_code in (404,410):return i,None,'HTTP '+str(r.status_code),True
+                  r.raise_for_status()
+                  if not valid_url(r.url) or sku(r.url)!=i:return i,None,'redirected to different SKU or non-product',True
+                  return i,parse(r.content,u),None,False
+              except ValueError as e:return i,None,str(e),True
+              except requests.RequestException as e:return i,None,str(e),False
+          def save(d):
+              products=d['products'];urls=d['urls']
+              missing=set(urls)-products.keys()
+              report={'source':'IKEA Israel sitemap snapshot from prior runs','expected_sitemap_skus':len(urls),'covered_sitemap_skus':len(urls)-len(missing),'missing_sitemap_skus':len(missing),'products':len(products),'outside_sitemap':len(products.keys()-urls.keys()),'initial_products':d['initial_count'],'new_products':len(products)-d['initial_count'],'attempted_skus':len(d['attempts']),'terminal_failures':len(d['terminal']),'retry_exhausted':sum(i in missing and n>=2 and i not in d['terminal'] for i,n in d['attempts'].items()),'stopped_by_server':d['stopped'],'complete':not missing}
+              write('catalog.json',{'source':report['source'],'complete':report['complete'],'products':sorted(products.values(),key=lambda p:(p['price'],p['id']))})
+              write('audit.json',report)
+              write('missing.json',[{'id':i,'url':urls[i],'attempts':d['attempts'].get(i,0),'reason':d['terminal'].get(i) or d['failures'].get(i,'not yet attempted')} for i in sorted(missing)])
+              write('state.json',d)
+              print(json.dumps(report,ensure_ascii=False),flush=True)
+          def run(minutes):
+              d=read(STATE) if STATE.exists() else seed()
+              save(d)
+              if d['stopped']:return
+              robot=robots()
+              deadline=time.monotonic()+minutes*60
               with cf.ThreadPoolExecutor(max_workers=4) as pool:
-                  while pending and not stop.is_set() and time.monotonic()<deadline:
-                      batch=sorted(pending,key=lambda u:('?' in u,u))[:12]
-                      for u,ans,err in pool.map(handle,batch):
-                          if err:
-                              errors.append([u,err])
-                              if stop.is_set():continue
-                          pending.discard(u);visited.add(u)
-                          if not ans:continue
-                          records,cats,links,total=ans
-                          base=u.split('?')[0]
-                          ids=sorted(records)
-                          page_ids[u]=ids
-                          discovered.update(sku(v) for v in links)
-                          products.update(records)
-                          pending.update(cats-visited)
-                          if '?' not in u and total is not None:
-                              totals[base]=total
-                              if ids:
-                                  per=len(ids)
-                                  for i in range(2,math.ceil(total/per)+1):
-                                      p=base+'?page='+str(i)
-                                      if p not in visited:pending.add(p)
-                              elif total>0:errors.append([u,'listings reported but no priced cards parsed'])
-                          if '?' in u and ids and ids==page_ids.get(base):
-                              errors.append([u,'pagination repeated first page; coverage not verified'])
-                              pending.difference_update({p for p in pending if p.startswith(base+'?page=')})
-                      save()
-          finally:save()
-          if stop.is_set():
-              print('Stopping after server access or rate limit response; no retry',flush=True)
-              (DIR/'stopped').touch()
+                  try:
+                      while time.monotonic()<deadline and not stop.is_set():
+                          candidates=[i for i in d['urls'] if i not in d['products'] and i not in d['terminal'] and d['attempts'].get(i,0)<2]
+                          if not candidates:break
+                          ids=sorted(candidates,key=lambda i:(d['attempts'].get(i,0),i))[:24]
+                          for i,p,err,terminal in pool.map(lambda i:fetch_one((i,d['urls'][i]),robot),ids):
+                              if err=='stopped':continue
+                              d['attempts'][i]=d['attempts'].get(i,0)+1
+                              if p:
+                                  d['products'][i]=p
+                                  d['failures'].pop(i,None)
+                              else:
+                                  d['failures'][i]=err
+                                  if terminal:d['terminal'][i]=err
+                          d['stopped']=stop.is_set()
+                          save(d)
+                  finally:
+                      d['stopped']=stop.is_set()
+                      save(d)
+              if d['stopped']:print('Stopped after server refusal; no further stages will request pages.',flush=True)
+          if __name__=='__main__':
+              if sys.argv[1]=='--self-test':selftest();d=seed();save(d)
+              else:run(int(sys.argv[1]))
           PY
-      - name: Initial bulk scan
-        run: python -u /tmp/crawl.py 5
+          python /tmp/incremental.py --self-test
+      - name: First missing-SKU batch
+        run: python -u /tmp/incremental.py 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-catalog-initial
+          name: ikea-incremental-01
           path: result/
-      - name: Continue bulk scan
-        if: success()
-        run: |
-          if [ ! -f result/stopped ]; then python -u /tmp/crawl.py 15; fi
+      - name: Missing-SKU batch 2
+        run: python -u /tmp/incremental.py 40
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-catalog-checkpoint
+          name: ikea-incremental-02
           path: result/
-      - name: Finish bounded scan
-        if: success()
-        run: |
-          if [ ! -f result/stopped ]; then python -u /tmp/crawl.py 30; fi
+      - name: Missing-SKU batch 3
+        run: python -u /tmp/incremental.py 75
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-catalog-final
+          name: ikea-incremental-03
+          path: result/
+      - name: Missing-SKU batch 4
+        run: python -u /tmp/incremental.py 75
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-incremental-04
+          path: result/
+      - name: Missing-SKU batch 5
+        run: python -u /tmp/incremental.py 75
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-incremental-05
+          path: result/
+      - name: Final missing-SKU batch
+        run: python -u /tmp/incremental.py 50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-incremental-final
           path: result/
