@@ -1,0 +1,145 @@
+name: IKEA product image repair
+on:
+  push:
+    branches: [ikea-image-repair-20261219]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ikea-incremental-final
+          run-id: 50449228041
+          github-token: ${{ github.token }}
+          path: seed
+      - run: pip install requests beautifulsoup4 pillow
+      - name: Prepare image recovery
+        run: |
+          mkdir -p result
+          cat > /tmp/images.py <<'PY'
+          import json, pathlib, re, time, sys, io, base64
+          from urllib.parse import urlsplit, urljoin, urlunsplit
+          from urllib.robotparser import RobotFileParser
+          import requests
+          from bs4 import BeautifulSoup
+          from PIL import Image
+          ROOT='https://www.ikea.com'
+          AGENT='CatalogPOC/1.0'
+          OUT=pathlib.Path('result')
+          session=requests.Session()
+          session.headers['User-Agent']=AGENT
+          r=session.get(ROOT+'/robots.txt',timeout=25)
+          r.raise_for_status()
+          robot=RobotFileParser()
+          robot.parse(r.text.splitlines())
+          rate=robot.request_rate(AGENT) or robot.request_rate('*')
+          interval=max(1.,float(robot.crawl_delay(AGENT) or robot.crawl_delay('*') or 0),rate.seconds/rate.requests if rate and rate.requests else 0)
+          last=0
+          def get(u):
+              global last
+              if urlsplit(u).scheme!='https' or urlsplit(u).hostname!='www.ikea.com' or not robot.can_fetch(AGENT,u):raise ValueError('robots or host excluded')
+              time.sleep(max(0,interval-(time.monotonic()-last)))
+              last=time.monotonic()
+              r=session.get(u,timeout=(10,25))
+              if r.status_code in (403,429,503):raise SystemExit('Stopped on server access/rate response '+str(r.status_code))
+              r.raise_for_status()
+              return r
+          def sku(u):
+              m=re.search(r'-(s?\d{8})/?$',urlsplit(u).path,re.I)
+              return m.group(1).lower() if m else None
+          def image_url(v):
+              if isinstance(v,list):
+                  for x in v:
+                      if (u:=image_url(x)):return u
+                  return ''
+              if isinstance(v,dict):v=v.get('url') or v.get('contentUrl') or ''
+              if not isinstance(v,str) or not v:return ''
+              u=urlsplit(urljoin(ROOT,v))
+              if u.scheme=='https' and u.hostname=='www.ikea.com' and '/images/products/' in u.path:
+                  return urlunsplit((u.scheme,u.netloc,u.path,'f=xs',''))
+              return ''
+          def walk(x):
+              if isinstance(x,dict):
+                  yield x
+                  for v in x.values():yield from walk(v)
+              elif isinstance(x,list):
+                  for v in x:yield from walk(v)
+          def recover(p):
+              r=get(p['url'])
+              if sku(r.url)!=p['id']:raise ValueError('redirected SKU')
+              soup=BeautifulSoup(r.content,'html.parser')
+              c=soup.find('link',rel='canonical')
+              if c and c.get('href') and sku(urljoin(p['url'],c['href'])) not in (None,p['id']):raise ValueError('canonical SKU mismatch')
+              for tag in soup.select('script[type="application/ld+json"]'):
+                  try:nodes=list(walk(json.loads(tag.string or tag.get_text())))
+                  except Exception:continue
+                  for n in nodes:
+                      types=n.get('@type',[])
+                      if 'Product' not in ([types] if isinstance(types,str) else types):continue
+                      x=re.sub(r'[^a-z0-9]','',str(n.get('sku','')).lower())
+                      if x and x not in (p['id'],p['id'].removeprefix('s')):continue
+                      if (u:=image_url(n.get('image'))):return u
+              for meta in soup.select('meta[property="og:image"],meta[name="og:image"]'):
+                  if (u:=image_url(meta.get('content'))):return u
+              return ''
+          state=OUT/'images.json'
+          d=json.loads(state.read_text()) if state.exists() else {'urls':{},'embedded':{},'failures':{},'checked':[],'stopped':False}
+          rows=sorted(json.load(open('seed/catalog.json'))['products'],key=lambda p:-p['price'])
+          def save():
+              tmp=OUT/'images.tmp'
+              tmp.write_text(json.dumps(d,ensure_ascii=False));tmp.replace(state)
+              print('Recovered URLs:',len(d['urls']),'embedded:',len(d['embedded']),'failed:',len(d['failures']),flush=True)
+          try:
+              if d['stopped']:sys.exit(0)
+              if sys.argv[1]=='pilot':
+                  for p in rows[:48]:
+                      i=p['id']
+                      try:
+                          u=image_url(p.get('image')) or recover(p)
+                          if not u:raise ValueError('no official image found')
+                          d['urls'][i]=u
+                          img=Image.open(io.BytesIO(get(u).content))
+                          img.thumbnail((360,360))
+                          b=io.BytesIO();img.convert('RGB').save(b,format='JPEG',quality=80)
+                          d['embedded'][i]='data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode('ascii')
+                      except Exception as e:d['failures'][i]=str(e)
+                      d['checked'].append(i)
+                      save()
+              else:
+                  deadline=time.monotonic()+int(sys.argv[1])*60
+                  checked=set(d['checked'])
+                  for p in rows:
+                      if time.monotonic()>deadline:break
+                      i=p['id']
+                      if i in checked or p.get('image'):continue
+                      try:
+                          u=recover(p)
+                          if u:d['urls'][i]=u
+                          else:d['failures'][i]='no official image found'
+                      except Exception as e:d['failures'][i]=str(e)
+                      d['checked'].append(i)
+                      if len(d['checked'])%25==0:save()
+          except SystemExit:
+              d['stopped']=True
+              raise
+          finally:save()
+          PY
+      - name: Verify and embed first 48 product photographs
+        run: python -u /tmp/images.py pilot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-image-pilot
+          path: result/
+      - name: Recover missing product image URLs
+        run: python -u /tmp/images.py 50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ikea-image-final
+          path: result/
