@@ -1,4 +1,4 @@
-name: IKEA Israel incremental completion
+name: IKEA Israel combination SKU recovery
 on:
   push:
     branches: [ikea-catalog-scrape-20261218]
@@ -16,16 +16,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ikea-catalog-final
-          run-id: 50382466468
+          name: ikea-incremental-final
+          run-id: 50449228041
           github-token: ${{ github.token }}
-          path: seed/bulk
-      - uses: actions/download-artifact@v4
-        with:
-          name: ikea-il-catalog
-          run-id: 50367385704
-          github-token: ${{ github.token }}
-          path: seed/direct
+          path: result
       - run: pip install requests beautifulsoup4
       - name: Prepare and test incremental collector
         shell: bash
@@ -109,7 +103,7 @@ jobs:
                   except (TypeError,ValueError):pass
               for p in nodes:
                   if not istype(p,'Product'):continue
-                  if p.get('sku') and normalize(p['sku']) not in (None,target):continue
+                  if p.get('sku') and normalize(p['sku']) not in (None,target,target.removeprefix('s')):continue
                   pu=p.get('url')
                   if isinstance(pu,str) and sku(pu) and sku(pu)!=target:continue
                   name=p.get('name') or meta('og:title')
@@ -119,7 +113,7 @@ jobs:
                   for offer in offers:
                       if not isinstance(offer,dict):continue
                       if offer.get('priceCurrency')!='ILS':continue
-                      if offer.get('sku') and normalize(offer['sku']) not in (None,target):continue
+                      if offer.get('sku') and normalize(offer['sku']) not in (None,target,target.removeprefix('s')):continue
                       n=price(offer.get('price'))
                       if n is None:continue
                       category=p.get('category') or ''
@@ -130,7 +124,31 @@ jobs:
               name=meta('og:title')
               if currency=='ILS' and n is not None and name:
                   return dict(id=target,name=name.strip(),description='',price=n,url=u,image=img_url(meta('og:image')),category='')
-              raise ValueError('no verified ILS price')
+              # Combination items may have no usable JSON-LD offer. Read the visible primary product price only.
+              main=soup.select_one('main') or soup
+              title=main.select_one('h1')
+              name=title.get_text(' ',strip=True) if title else meta('og:title')
+              if not name:raise ValueError('no product heading')
+              modules=main.select('.pip-price-module__current-price, [class*="pip-price-module__current-price"]')
+              values=set()
+              for module in modules:
+                  t=module.get_text(' ',strip=True)
+                  for m in re.finditer(r'₪\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*₪',t):
+                      n=price(m.group(1) or m.group(2))
+                      if n is not None:values.add(n)
+              if not values:
+                  # Look only at the product header near its H1, not related items or component prices.
+                  if title:
+                      for parent in list(title.parents)[:5]:
+                          t=parent.get_text(' ',strip=True)
+                          if len(t)>1200:break
+                          matches=re.findall(r'₪\s*([\d,]+(?:\.\d+)?)\s*מחיר\s*₪\s*([\d,]+(?:\.\d+)?)',t)
+                          for a,b in matches:
+                              if price(a)==price(b) and price(a) is not None:values.add(price(a))
+                          if values:break
+              if len(values)==1:
+                  return dict(id=target,name=name.strip(),description='',price=values.pop(),url=u,image=img_url(meta('og:image')),category='')
+              raise ValueError('no unambiguous primary ILS price')
           def selftest():
               u=HOST+'/il/he/p/test-00123456/'
               h='<script type="application/ld+json">'+json.dumps({'@graph':[{'@type':'Product','sku':'001.234.56','name':'TEST','offers':{'@type':'Offer','priceCurrency':'ILS','price':'129.50'},'image':{'url':'https://www.ikea.com/image.jpg'}}]})+'</script>'
@@ -229,7 +247,19 @@ jobs:
                       save(d)
               if d['stopped']:print('Stopped after server refusal; no further stages will request pages.',flush=True)
           if __name__=='__main__':
-              if sys.argv[1]=='--self-test':selftest();d=seed();save(d)
+              if sys.argv[1]=='--self-test':
+                  selftest()
+                  sample='<main><h1>TEST combo</h1><div class="pip-price-module__current-price">₪70 מחיר ₪ 70</div></main>'
+                  assert parse(sample,HOST+'/il/he/p/test-s09010981/')['price']==70
+                  d=read(STATE)
+                  for i,reason in list(d['terminal'].items()):
+                      if reason=='no verified ILS price' and i.startswith('s'):
+                          d['terminal'].pop(i)
+                          d['attempts'].pop(i,None)
+                          d['failures'].pop(i,None)
+                  d['initial_count']=len(d['products'])
+                  d['initial_sitemap_covered']=len(set(d['urls']) & d['products'].keys())
+                  save(d)
               else:run(int(sys.argv[1]))
           PY
           python /tmp/incremental.py --self-test
@@ -238,40 +268,47 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-01
+          name: ikea-combination-01
           path: result/
+      - name: Verify pilot recovery
+        run: |
+          python - <<'PY'
+          import json
+          a=json.load(open('result/audit.json'))
+          assert a['new_products'] > 0, 'Pilot recovered zero products; inspect evidence before continuing'
+          PY
       - name: Missing-SKU batch 2
         run: python -u /tmp/incremental.py 40
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-02
+          name: ikea-combination-02
           path: result/
       - name: Missing-SKU batch 3
         run: python -u /tmp/incremental.py 75
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-03
+          name: ikea-combination-03
           path: result/
       - name: Missing-SKU batch 4
         run: python -u /tmp/incremental.py 75
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-04
+          name: ikea-combination-04
           path: result/
       - name: Missing-SKU batch 5
         run: python -u /tmp/incremental.py 75
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-05
+          name: ikea-combination-05
           path: result/
       - name: Final missing-SKU batch
         run: python -u /tmp/incremental.py 50
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ikea-incremental-final
+          name: ikea-combination-final
           path: result/
