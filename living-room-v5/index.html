@@ -77,8 +77,8 @@ function refreshConsole(){
  $('boardHeights').textContent='Two oak boards · top heights '+cm(top1)+' / '+cm(top2)+' cm';
  const warning=gap<.05||over<0||clear<.60;
  $('consoleSummary').classList.toggle('warning',warning);
- $('consoleSummary').textContent='Upper board top: '+cm(top2)+' cm · TV clearance: '+cm(gap)+' cm · '+(over>=0?'TV overhang on each side: ':'Board is shorter than TV by each side: ')+cm(Math.abs(over))+' cm · Table to console: '+cm(clear)+' cm.'+(gap<0?' TV and board overlap!':gap<.05?' Very little TV clearance.':'')+(clear<.60?' Narrow table-to-console clearance.':'');
- const k=83,base=117,center=170,y=h=>base-h*k;
+ $('consoleSummary').textContent='Upper board top: '+cm(top2)+' cm · TV clearance: '+cm(gap)+' cm · '+(over>=0?'Board extension beyond TV per side: ':'Board shorter than TV per side: ')+cm(Math.abs(over))+' cm · Table to console: '+cm(clear)+' cm.'+(gap<0?' TV and board overlap!':gap<.05?' Very little TV clearance.':'')+(clear<.60?' Narrow table-to-console clearance.':'');
+ const k=68,base=117,center=170,y=h=>base-h*k;
  const x=width=>center-width*k/2;
  const tv='<rect x="'+x(tvW)+'" y="'+y(1.075+tvH/2)+'" width="'+tvW*k+'" height="'+tvH*k+'" rx="1.5" fill="#262b2b"/>';
  const boards=[top1,top2].map(h=>'<rect x="'+x(D.boardL)+'" y="'+y(h)+'" width="'+D.boardL*k+'" height="'+D.boardT*k+'" rx=".5" fill="'+D.boardColor+'"/>').join('');
