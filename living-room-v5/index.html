@@ -1,11 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Living + dining + kitchen V9</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f2ed;font:14px system-ui,sans-serif;color:#30372e}header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}h1{font-size:19px;margin:0 0 4px}small{color:#696e68}main{padding:0 12px 18px;max-width:1500px;margin:auto}.panel{border:1px solid #dedbd2;background:#fff;border-radius:14px;overflow:hidden}.toolbar,.options{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px}button,select{border:1px solid #d8d9d1;border-radius:8px;padding:9px;background:white;color:#384239;font:inherit;touch-action:manipulation}button.active{background:#405749;color:white;border-color:#405749}.view{height:clamp(350px,61vh,820px);position:relative;background:#e9e9e4}canvas,svg{display:block;width:100%;height:100%;touch-action:none}svg[hidden],canvas[hidden],div[hidden]{display:none}#hint{position:absolute;bottom:9px;left:9px;pointer-events:none;padding:6px 9px;background:#ffffffe0;border-radius:6px;font-size:11px}label{display:inline-flex;align-items:center;gap:4px;font-size:12px}input{accent-color:#405749}#status{font-size:11px;color:#69746b}.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}.spec div{background:#fff;border:1px solid #e3e0d9;border-radius:8px;padding:11px}.spec strong{display:block;font-size:16px;margin-bottom:4px}p{font-size:12px;color:#676d63}.console-config{padding:13px 12px;border-top:1px solid #e2dfd6;background:#faf9f6}.console-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.console-head h2{font-size:15px;margin:0}.console-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:12px 0}.console-grid label{display:block;font-size:12px}.console-grid input[type=range]{width:100%;margin:8px 0 0;min-height:24px}.console-grid output{float:right;font-weight:650;font-variant-numeric:tabular-nums}.console-grid select{display:block;width:100%;margin-top:6px}.console-summary{font-size:12px;color:#5d6559;line-height:1.55}.console-summary.warning{color:#a43d24}.console-elevation{height:130px;margin-top:8px;background:#eeeae2;border-radius:7px;touch-action:auto}.console-elevation svg{touch-action:auto}@media(max-width:500px){main{padding:0 7px 12px}.toolbar,.options{gap:5px;padding:7px}button,select{font-size:12px;padding:8px}.view{height:53vh;min-height:330px}}</style></head><body><header><div><h1>Living + dining + kitchen / V9</h1><small>Geometric model · 75″ default · metres</small></div><small id="status">Loading 3D…</small></header><main><section class="panel"><div class="toolbar"><button data-view="orbit" class="active">3D orbit</button><button data-view="plan">2D plan</button><button data-view="kitchen">Kitchen</button><button data-view="dining">Dining</button><button data-view="living">Living</button><button data-view="detail">Furniture detail</button><button data-view="tv">TV view</button><button data-view="glass">Garden</button><button id="reset">Reset</button></div><div class="view"><canvas id="scene"></canvas><svg id="plan" xmlns="http://www.w3.org/2000/svg" hidden></svg><div id="hint">Drag to rotate · pinch to zoom · two fingers to pan</div></div><div class="options"><label>TV <select id="tvsize"><option value="75">75″</option><option value="85">85″</option></select></label><label><input id="walls" type="checkbox" checked>Wall</label><label><input id="glazing" type="checkbox" checked>Glass</label><label><input id="context" type="checkbox" checked>Kitchen</label><label>Table <select id="diningLength"><option value="190">190 cm closed</option><option value="235">235 cm</option><option value="280">280 cm open</option></select></label><label><input id="chairsOut" type="checkbox">Pull chairs out</label><label>Quality <select id="quality"><option value="auto">Retina / auto</option><option value="high">Ultra / 4K</option><option value="low">Fast</option></select></label><label>Lighting <select id="lighting"><option value="day">Daylight</option><option value="soft">Soft daylight</option><option value="evening">Evening</option></select></label><label><input id="ceiling" type="checkbox" checked>Ceiling in room views</label><button id="plus">＋</button><button id="minus">−</button><button id="save">Export</button><button id="saveHD">Export 4K</button></div><section class="console-config" aria-label="Console configuration"><div class="console-head"><h2>Floating oak console</h2><button id="consoleReset" type="button">Reset console</button></div><div class="console-grid">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Living + dining + kitchen V10</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f2ed;font:14px system-ui,sans-serif;color:#30372e}header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}h1{font-size:19px;margin:0 0 4px}small{color:#696e68}main{padding:0 12px 18px;max-width:1500px;margin:auto}.panel{border:1px solid #dedbd2;background:#fff;border-radius:14px;overflow:hidden}.toolbar,.options{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px}button,select{border:1px solid #d8d9d1;border-radius:8px;padding:9px;background:white;color:#384239;font:inherit;touch-action:manipulation}button.active{background:#405749;color:white;border-color:#405749}.view{height:clamp(350px,61vh,820px);position:relative;background:#e9e9e4}canvas,svg{display:block;width:100%;height:100%;touch-action:none}svg[hidden],canvas[hidden],div[hidden]{display:none}#hint{position:absolute;bottom:9px;left:9px;pointer-events:none;padding:6px 9px;background:#ffffffe0;border-radius:6px;font-size:11px}label{display:inline-flex;align-items:center;gap:4px;font-size:12px}input{accent-color:#405749}#status{font-size:11px;color:#69746b}.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}.spec div{background:#fff;border:1px solid #e3e0d9;border-radius:8px;padding:11px}.spec strong{display:block;font-size:16px;margin-bottom:4px}p{font-size:12px;color:#676d63}.console-config{padding:13px 12px;border-top:1px solid #e2dfd6;background:#faf9f6}.console-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.console-head h2{font-size:15px;margin:0}.console-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:12px 0}.console-grid label{display:block;font-size:12px}.console-grid input[type=range]{width:100%;margin:8px 0 0;min-height:24px}.console-grid output{float:right;font-weight:650;font-variant-numeric:tabular-nums}.console-grid select{display:block;width:100%;margin-top:6px}.console-summary{font-size:12px;color:#5d6559;line-height:1.55}.console-summary.warning{color:#a43d24}.console-elevation{height:130px;margin-top:8px;background:#eeeae2;border-radius:7px;touch-action:auto}.console-elevation svg{touch-action:auto}@media(max-width:500px){main{padding:0 7px 12px}.toolbar,.options{gap:5px;padding:7px}button,select{font-size:12px;padding:8px}.view{height:53vh;min-height:330px}}</style></head><body><header><div><h1>Living + dining + kitchen / V10</h1><small>Geometric model · 75″ default · metres</small></div><small id="status">Loading 3D…</small></header><main><section class="panel"><div class="toolbar"><button data-view="orbit" class="active">3D orbit</button><button data-view="plan">2D plan</button><button data-view="kitchen">Kitchen</button><button data-view="dining">Dining</button><button data-view="living">Living</button><button data-view="detail">Furniture detail</button><button data-view="tv">TV view</button><button data-view="glass">Garden</button><button id="reset">Reset</button></div><div class="view"><canvas id="scene"></canvas><svg id="plan" xmlns="http://www.w3.org/2000/svg" hidden></svg><div id="hint">Drag to rotate · pinch to zoom · two fingers to pan</div></div><div class="options"><label>TV <select id="tvsize"><option value="75">75″</option><option value="85">85″</option></select></label><label><input id="walls" type="checkbox" checked>Wall</label><label><input id="glazing" type="checkbox" checked>Glass</label><label><input id="context" type="checkbox" checked>Kitchen</label><label>Table <select id="diningLength"><option value="190">190 cm closed</option><option value="235">235 cm</option><option value="280">280 cm open</option></select></label><label><input id="chairsOut" type="checkbox">Pull chairs out</label><label>Quality <select id="quality"><option value="auto">Retina / auto</option><option value="high">Ultra / 4K</option><option value="low">Fast</option></select></label><label>Lighting <select id="lighting"><option value="day">Daylight</option><option value="soft">Soft daylight</option><option value="evening">Evening</option></select></label><label><input id="ceiling" type="checkbox" checked>Ceiling in room views</label><label><input id="shadows" type="checkbox" checked>Cast shadows</label><button id="plus">＋</button><button id="minus">−</button><button id="save">Export</button><button id="saveHD">Export 4K</button></div><section class="console-config" aria-label="Console configuration"><div class="console-head"><h2>Floating oak console</h2><button id="consoleReset" type="button">Reset console</button></div><div class="console-grid">
 <label for="boardLength">Board length <output id="boardLengthValue">240 cm</output><input id="boardLength" type="range" min="180" max="320" step="5" value="240"></label>
 <label for="boardDepth">Board depth <output id="boardDepthValue">35 cm</output><input id="boardDepth" type="range" min="25" max="50" step="1" value="35"></label>
 <label for="boardThickness">Thickness <output id="boardThicknessValue">4 cm</output><input id="boardThickness" type="range" min="2" max="8" step="0.5" value="4"></label>
 <label for="boardFloor">Clearance from floor <output id="boardFloorValue">12 cm</output><input id="boardFloor" type="range" min="5" max="25" step="1" value="12"></label>
 <label for="boardGap">Clear gap between boards <output id="boardGapValue">22 cm</output><input id="boardGap" type="range" min="10" max="35" step="1" value="22"></label>
 <label for="boardFinish">Oak finish<select id="boardFinish"><option value="natural">Natural oak</option><option value="light">Light / whitewashed</option><option value="rustic">Warm rustic oak</option><option value="smoked">Smoked oak</option></select></label>
-</div><div id="consoleSummary" class="console-summary" aria-live="polite"></div><div class="console-elevation"><svg id="consoleElevation" viewBox="0 0 340 125" role="img" aria-label="TV and board front elevation"></svg></div></section></section><div class="spec"><div><strong>220 × 110 cm</strong>Kitchen island · 4 stools</div><div><strong>120 / 98 / 133 cm</strong>Rear / left / right island clearances</div><div><strong>710 × 640 cm</strong>Overall plan reference spans · H 305</div><div><strong>535 × 510 cm</strong>Living zone</div><div><strong id="diningSpec">190 × 100 × 75 cm</strong>GALLINA oak table</div><div><strong>6 × ELIO</strong>48 × 44 × 78 cm · Bordeaux</div><div><strong>250 × 107 cm</strong>UPPÅKRA sofa</div><div><strong>178 × 99 cm</strong>STOCKHOLM sofa</div><div><strong>Ø 97 cm</strong>STOCKHOLM table</div><div><strong id="boardSpec">240 × 35 × 4 cm</strong><span id="boardHeights">Two oak boards · top heights 16 / 42</span></div><div><strong>248 cm</strong>Main sofa front to TV wall</div></div><p>V9 · parquet runs from kitchen toward sliding doors. Dining table sits behind the main sofa, with six chairs, three on each long side. The 710 and 640 cm dimensions refer to plan spans, not a separate rectangular room. Furniture footprints follow published dimensions; plank size, table position, construction details, colors and contours are approximate. Kitchen follows the revised dimensioned plan: 220 × 110 cm island; 120 cm rear aisle; 98 cm left offset; 133 cm right aisle. Cabinet heights, window height, appliance details and lighting shapes are estimated. Product-informed hand-built meshes, procedural materials and lighting; not manufacturer CAD. No generated images or external libraries.</p></main><script>(function app(){
+</div><div id="consoleSummary" class="console-summary" aria-live="polite"></div><div class="console-elevation"><svg id="consoleElevation" viewBox="0 0 340 125" role="img" aria-label="TV and board front elevation"></svg></div></section></section><div class="spec"><div><strong>220 × 110 cm</strong>Kitchen island · 4 stools</div><div><strong>120 / 98 / 133 cm</strong>Rear / left / right island clearances</div><div><strong>710 × 640 cm</strong>Overall plan reference spans · H 305</div><div><strong>535 × 510 cm</strong>Living zone</div><div><strong id="diningSpec">190 × 100 × 75 cm</strong>GALLINA oak table</div><div><strong>6 × ELIO</strong>48 × 44 × 78 cm · Bordeaux</div><div><strong>250 × 107 cm</strong>UPPÅKRA sofa</div><div><strong>178 × 99 cm</strong>STOCKHOLM sofa</div><div><strong>Ø 97 cm</strong>STOCKHOLM table</div><div><strong id="boardSpec">240 × 35 × 4 cm</strong><span id="boardHeights">Two oak boards · top heights 16 / 42</span></div><div><strong>248 cm</strong>Main sofa front to TV wall</div></div><details style="padding:10px;background:#fff;border:1px solid #e1ded5;border-radius:8px"><summary>Furniture reference specifications</summary><p><a href="https://www.ikea.com/il/he/p/stockholm-2025-2-seat-sofa-alhamn-beige-30586108/">STOCKHOLM sofa</a> · 178 × 99 × 70 cm; seat height 40, depth 64, arms 32 cm.<br><a href="https://www.ikea.com/il/he/p/uppakra-3-seat-modular-sofa-johanneshov-brown-beige-s99598670/">UPPÅKRA sofa</a> · 250 × 107 × 95 cm, 46 cm seat height, BASTLUNDA chrome legs.<br><a href="https://www.ikea.com/il/he/p/stockholm-2025-coffee-table-oak-veneer-glass-20586552/">STOCKHOLM coffee table</a> · Ø97 × 38 cm, oak veneer and glass.<br><a href="https://ubject.co.il/product/%D7%A9%D7%95%D7%9C%D7%97%D7%9F-%D7%90%D7%95%D7%9B%D7%9C-%D7%A0%D7%A4%D7%AA%D7%97-gallina/">GALLINA</a> · 190–280 × 100 × 75 cm.<br><a href="https://www.terminalx.com/k026460002?color=40618">ELIO</a> · 48 × 44 × 78 cm; matte Bordeaux rubberwood.</p></details><p>V10 · parquet runs from kitchen toward sliding doors. Dining table sits behind the main sofa, with six chairs, three on each long side. The 710 and 640 cm dimensions refer to plan spans, not a separate rectangular room. Furniture footprints follow published dimensions; plank size, table position, construction details, colors and contours are approximate. Kitchen follows the revised dimensioned plan: 220 × 110 cm island; 120 cm rear aisle; 98 cm left offset; 133 cm right aisle. Cabinet heights, window height, appliance details and lighting shapes are estimated. Product-informed hand-built meshes, directional shadow mapping, procedural material textures and lighting. Not manufacturer CAD. Sun direction, unmeasured joinery and architectural details are illustrative. No generated images or external libraries.</p></main><script>(function app(){
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('scene'),plan=$('plan'),D={W:5.35,L:5.10,H:3.05,main:{x:1.80,z:1.15,w:1.07,l:2.5},small:{x:2.915,z:3.85,w:1.78,l:.99},table:{x:3.805,z:2.915,r:.485},tvZ:2.4,boardL:2.4,boardD:.35,boardT:.04,boardFloor:.12,boardGap:.22,boardColor:'#b38c60',dining:{x:-.03,z:3.10,w:1,l:1.9,h:.75,pull:false},
 kitchen:{left:.24,right:5.35,back:-3.57,front:0,leftEnd:-1.29,counterD:.60,tallD:.60,island:{x:1.22,z:-1.77,w:2.20,l:1.10,h:.92},window:{x:1.49,w:2.76,sill:1.05,h:1.23},hob:{x:1.27,z:-3.27,w:.60,l:.51},sink:{x:2.85,z:-3.27,w:.60,l:.46},stools:[1.39,1.99,2.59,3.19]}};
@@ -33,39 +33,58 @@ function roundTop(tag,c,m,x,y,z,w,l,h,r){
  for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],t=y+h/2,bt=y-h/2;tri([x,t,z],[a[0],t,a[1]],[b[0],t,b[1]],[0,1,0],[0,1,0],[0,1,0]);tri([x,bt,z],[b[0],bt,b[1]],[a[0],bt,a[1]],[0,-1,0],[0,-1,0],[0,-1,0]);let n=unit([b[1]-a[1],0,a[0]-b[0]]);quad([a[0],bt,a[1]],[b[0],bt,b[1]],[b[0],t,b[1]],[a[0],t,a[1]],n)}
  });
 }
+// Tubular profiles with smooth normals, for stitching, handles, tapered legs and fittings.
+function tube(tag,c,m,path,r0,r1=r0,n=12){
+ object(tag,c,m,1,()=>{const rings=path.map((p,i)=>{let t=unit(sub(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)])),ref=Math.abs(t[1])>.9?[1,0,0]:[0,1,0],u=unit(cross(t,ref)),v=unit(cross(t,u)),r=r0+(r1-r0)*i/(path.length-1);return Array.from({length:n},(_,j)=>{let a=j*2*Math.PI/n,nn=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)));return [add(p,mul(nn,r)),nn]})});
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++){let a=rings[i][j],b=rings[i][(j+1)%n],c=rings[i+1][(j+1)%n],d=rings[i+1][j];tri(a[0],b[0],c[0],a[1],b[1],c[1]);tri(a[0],c[0],d[0],a[1],c[1],d[1]);}
+ for(let end of [0,rings.length-1]){let nrm=unit(sub(path[end],path[end===0?1:end-1]));for(let j=0;j<n;j++)tri(path[end],rings[end][j][0],rings[end][(j+1)%n][0],nrm,nrm,nrm);}
+ });
+}
+function seamLoop(tag,c,m,center,w,h,r,transform){
+ let path=[];for(let k=0;k<4;k++){let cx=(k===0||k===3?1:-1)*(w/2-r),cy=(k<2?1:-1)*(h/2-r);for(let j=0;j<=10;j++){let t=k*Math.PI/2+j*Math.PI/20;path.push(transform(center[0]+cx+r*Math.cos(t),center[1]+cy+r*Math.sin(t)))}}
+ path.push(path[0]);tube(tag,c,m,path,.00125,.00125,6);
+}
 function sofa(s,main){
  const cx=s.x+s.w/2,cz=s.z+s.l/2,ang=main?Math.PI/2:Math.PI,W=main?2.50:1.78,Dp=main?1.07:.99;
  const local=(x,z)=>[cx+Math.cos(ang)*x+Math.sin(ang)*z,cz-Math.sin(ang)*x+Math.cos(ang)*z];
  const b=(x,y,z,w,h,l,r,c,m=2)=>{let p=local(x,z);B('base',c,m,p[0],y,p[1],w,h,l,r,ang)};
+ const world=(x,y,z)=>{let p=local(x,z);return [p[0],y,p[1]]};
  if(!main){
- // Two fully upholstered modules, low floor-hugging plinth, large rounded arms, integrated seat/back.
- const c='#b6966b',seat='#bc9e76',back='#b89a72';
+ const c='#b69a75',seat='#bda17d',back='#b79a74';
+ // Low upholstered modules, full 64 cm seating depth, no visible legs.
  for(let side of [-1,1]){
-  const x=side*.445;
-  b(x,.205,.0,.887,.40,.984,.075,c,6);
-  b(x,.45,-.320,.887,.50,.35,.12,back,6);
-  b(side*.73,.36,0,.32,.68,.99,.135,c,6);
-  b(side*.285,.205,.175,.566,.39,.64,.095,seat,6);
-  // subtle vertical seams around the upholstered front edge.
-  b(side*.565,.19,.489,.003,.30,.003,.001,'#9e805c',6);
+  let mx=side*.445;
+  b(mx,.175,0,.887,.342,.984,.065,c,6);
+  b(side*.285,.213,.175,.566,.374,.64,.085,seat,6);
+  b(mx,.49,-.320,.887,.42,.35,.105,back,6);
+  b(side*.73,.357,0,.32,.686,.99,.138,c,6);
+  seamLoop('base','#a88b66',6,[side*.73,.355],.294,.635,.11,(x,y)=>world(x,y,.493));
+  seamLoop('base','#ab906d',6,[side*.285,.205],.535,.345,.065,(x,y)=>world(x,y,.496));
+  b(side*.445,.012,.02,.78,.024,.83,.01,'#887354',0);
  }
  }else{
- const c='#a69a85',seat='#ada08b',back='#a89c87';
- // Two 1.5-seat modules, 14 cm clearance, 46 cm seat height, 95 cm high loose cushions.
+ const c='#a39884',seat='#ada28f',back='#aaa08c';
  for(let side of [-1,1]){
   let x=side*.625;
-  b(x,.215,0,1.247,.15,1.04,.025,c);
-  b(x,.375,.10,1.247,.17,.84,.045,seat);
-  b(x,.51,-.428,1.247,.48,.21,.04,c);
-  b(side*1.135,.425,.0,.23,.57,1.07,.038,c);
-  // loose back cushion and armrest cushion (included with each module).
-  b(x,.72,-.315,1.20,.46,.24,.10,back);
-  b(side*1.012,.655,-.015,.235,.40,.48,.10,seat);
+  b(x,.202,0,1.246,.124,1.044,.022,c);
+  // The thick, loose seat extends to the front, with a pronounced welt.
+  b(x,.362,.085,1.246,.196,.90,.052,seat);
+  b(x,.505,-.429,1.247,.49,.212,.04,c);
+  b(side*1.135,.425,0,.23,.57,1.07,.038,c);
+  b(x,.720,-.305,1.206,.46,.27,.105,back);
+  b(side*1.010,.65,.003,.245,.39,.49,.107,seat);
+  seamLoop('base','#938875',2,[x,.362],1.19,.158,.045,(u,v)=>world(u,v,.536));
+  seamLoop('base','#9a8e7b',2,[x,.720],1.145,.385,.09,(u,v)=>world(u,v,-.169));
+  let xx=side*1.010;
+  seamLoop('base','#978b78',2,[xx,.65],.211,.345,.082,(u,v)=>world(u,v,.249));
  }
  for(let x of [-1.16,-.065,.065,1.16])for(let z of [-.43,.43]){
-  let p=local(x,z);R('base','#b7b9b8',5,p[0],.071,p[1],.0125,0,.137);R('base','#888b89',5,p[0],.007,p[1],.024,0,.014);
+  let p=local(x,z);
+  tube('base','#bec3c5',5,[[p[0],.008,p[1]],[p[0],.027,p[1]],[p[0],.132,p[1]],[p[0],.14,p[1]]],.014,.019,20);
+  R('base','#555650',0,p[0],.004,p[1],.017,0,.008);
  }
  }
+
 }
 // Shared floor geometry: long axis Z, from kitchen to terrace.
 const floorColors=['#b7aa96','#bcb09c','#c1b5a1','#b8ae9a','#c3b7a4','#bfb19c'];
@@ -89,20 +108,20 @@ function diningChairs(){
 }
 function diningSet(){
  const d=D.dining,oak='#bca17a',leg='#b0946d',c='#773f49';
- roundTop('base',oak,3,d.x,.735,d.z,d.w,d.l,.03,.42);for(let z of (d.l<2?[0]:d.l<2.5?[-.225,.225]:[-.45,0,.45]))B('base','#9b835f',3,d.x,.7503,d.z+z,d.w-.025,.0006,.0015);
- roundTop('base',leg,3,d.x,.677,d.z,d.w-.12,d.l-.15,.075,.36);
- for(let x of [-1,1])for(let z of [-1,1])R('base',leg,3,d.x+x*(d.w/2-.115),.345,d.z+z*(d.l/2-.16),.038,0,.69);
+ roundTop('base','#b19a76',3,d.x,.722,d.z,d.w-.035,d.l-.035,.012,.40);roundTop('base',oak,3,d.x,.737,d.z,d.w,d.l,.026,.42);for(let z of (d.l<2?[0]:d.l<2.5?[-.225,.225]:[-.45,0,.45]))B('base','#9b835f',3,d.x,.7503,d.z+z,d.w-.025,.0006,.0015);
+ roundTop('base',leg,3,d.x,.677,d.z,d.w-.21,d.l-.23,.078,.30);
+ for(let x of [-1,1])for(let z of [-1,1])tube('base',leg,3,[[d.x+x*(d.w/2-.095),.003,d.z+z*(d.l/2-.145)],[d.x+x*(d.w/2-.12),.68,d.z+z*(d.l/2-.17)]],.025,.038,24);
  for(let p of diningChairs()){
   const co=Math.cos(p.rot),si=Math.sin(p.rot);
   const b=(x,y,z,w,h,l,r)=>B('base',c,0,p.x+co*x+si*z,y,p.z-si*x+co*z,w,h,l,r,p.rot);
   b(0,.445,0,.48,.035,.44,.018);
-  for(let x of [-.19,.19])for(let z of [-.16,.16])b(x,.214,z,.035,.428,.035,.005);
+  for(let x of [-.19,.19])for(let z of [-.16,.16]){const w=(u,y,v)=>[p.x+co*u+si*v,y,p.z-si*u+co*v];tube('base',c,9,[w(x*1.11,.002,z*1.13),w(x,.428,z)],.013,.022,14);}
   for(let x of [-.19,.19])b(x,.61,-.193,.034,.34,.035,.006);
-  b(0,.72,-.19,.48,.12,.055,.019);
+  const q=(u,y,v)=>[p.x+co*u+si*v,y,p.z-si*u+co*v];object('base',c,9,1,()=>{for(let j=0;j<32;j++){let u=-.24+.48*j/32,v=-.24+.48*(j+1)/32,z=x=>-.19+.035*Math.pow(x/.24,2);for(let t of [-1,1])quad(q(u,.66,z(u)+t*.017),q(v,.66,z(v)+t*.017),q(v,.78,z(v)+t*.017),q(u,.78,z(u)+t*.017),[si*t,0,co*t]);for(let y of [.66,.78])quad(q(u,y,z(u)-.017),q(v,y,z(v)-.017),q(v,y,z(v)+.017),q(u,y,z(u)+.017),[0,y>.7?1:-1,0]);}});
  }
 }
 function kitchenSet(){
- const k=D.kitchen,i=k.island,stone='#e4dfd3',cab='#b5a58a',oak='#c2a17d',wall='#e5dfd3',frame='#604b3a',tag='context',H=D.H;
+ const k=D.kitchen,i=k.island,stone='#ded6c7',cab='#b5a68f',oak='#bd9b73',wall='#e5dfd3',frame='#604b3a',tag='context',H=D.H;
  // Architectural envelope, rear wall with actual opening in plan.
  B('kitchenleft',wall,0,k.left-.125,H/2,(k.back+k.leftEnd)/2,.25,H,k.leftEnd-k.back);
  B('kitchenright',wall,0,k.right+.10,H/2,(k.back+k.front)/2,.20,H,k.front-k.back);
@@ -116,7 +135,7 @@ function kitchenSet(){
  B('kitchenbackglass','#a7cbd0',0,wl+win.w/2,win.sill+win.h/2,k.back-.03,win.w-.08,win.h-.08,.012,0,0,.23);
  // Rear cabinet run: matte beige fronts and pale stone.
  const z=k.back+k.counterD/2,front=k.back+k.counterD,baseH=.88;
- B(tag,'#a39986',0,(k.left+k.right)/2,.05,z,k.right-k.left,.10,k.counterD-.045);
+ B(tag,'#928878',0,(k.left+k.right)/2,.05,z-.026,k.right-k.left,.10,k.counterD-.097);
  const edges=[k.left,.84,1.65,2.25,3.45,4.05,4.75,k.right];
  for(let n=0;n<edges.length-1;n++){
   let a=edges[n],b=edges[n+1],cx=(a+b)/2;
@@ -126,15 +145,13 @@ function kitchenSet(){
  }
  // Countertop with recessed sink cutout.
  const sx=k.sink.x,sw=k.sink.w,sl=k.sink.l,sz=k.sink.z;
- for(let [a,b] of [[k.left,sx-sw/2],[sx+sw/2,k.right]])B(tag,stone,0,(a+b)/2,.90,z,b-a,.04,k.counterD,.003);
- for(let [a,b] of [[k.back,sz-sl/2],[sz+sl/2,front]])B(tag,stone,0,sx,.90,(a+b)/2,sw,.04,b-a,.002);
- B(tag,'#747b7b',0,sx,.858,sz,sw,.013,sl,.013);
+ for(let [a,b] of [[k.left,sx-sw/2],[sx+sw/2,k.right]])B(tag,stone,8,(a+b)/2,.90,z,b-a,.04,k.counterD,.003);
+ for(let [a,b] of [[k.back,sz-sl/2],[sz+sl/2,front]])B(tag,stone,8,sx,.90,(a+b)/2,sw,.04,b-a,.002);
+ B(tag,'#747b7b',5,sx,.858,sz,sw,.013,sl,.013);R(tag,'#9fa9a9',5,sx,.878,sz+.045,.036,.023,.006);R(tag,'#4f5758',0,sx,.879,sz+.045,.023,0,.004);
  B(tag,'#41494a',0,sx,.870,sz,sw-.08,.008,sl-.08,.016);
  for(let x of [sx-sw/2+.019,sx+sw/2-.019])B(tag,'#a5aaaa',0,x,.899,sz,.036,.035,sl,.002);
  for(let zz of [sz-sl/2+.019,sz+sl/2-.019])B(tag,'#a5aaaa',0,sx,.899,zz,sw,.035,.036,.002);
- R(tag,'#a8aba9',0,sx,.995,k.back+.05,.014,0,.19);
- B(tag,'#a8aba9',0,sx,1.092,k.back+.13,.027,.027,.18,.008);
- R(tag,'#a8aba9',0,sx,1.068,k.back+.21,.013,0,.048);
+ R(tag,'#a8aba9',5,sx,.953,k.back+.05,.028,0,.066);const faucet=[[sx,.94,k.back+.05],[sx,1.12,k.back+.05]];for(let j=0;j<=24;j++){let a=Math.PI-Math.PI*j/24;faucet.push([sx,1.12+.10*Math.sin(a),k.back+.15+.10*Math.cos(a)])}faucet.push([sx,1.08,k.back+.25]);tube(tag,'#b1b9bc',5,faucet,.013,.013,18);tube(tag,'#aeb6b7',5,[[sx+.038,.965,k.back+.05],[sx+.065,1.02,k.back+.05]],.009,.009,12);
  // Four-zone cooktop, placed on rear counter per updated plan.
  const hob=k.hob;B(tag,'#232629',0,hob.x,.925,hob.z,hob.w,.012,hob.l,.01);
  for(let dx of [-.147,.147])for(let dz of [-.118,.118])R(tag,'#777a7a',0,hob.x+dx,.932,hob.z+dz,.084,.081,.002);
@@ -142,13 +159,13 @@ function kitchenSet(){
  const x=k.right-k.tallD/2,fx=k.right-k.tallD;
  const modules=[[-2.97,-2.37,'pantry'],[-2.37,-1.17,'fridge'],[-1.17,-.40,'niche'],[-.40,0,'pantry']];
  const ht=2.82;
- function handle(z,y,h){B(tag,'#a5a49d',0,fx-.019,y,z,.028,h,.019,.004)}
+ function handle(z,y,h){B(tag,'#b9b8b3',5,fx-.034,y,z,.020,h,.017,.003);for(let yy of [y-h*.38,y+h*.38])B(tag,'#aaa9a2',5,fx-.015,yy,z,.030,.018,.015,.002)}
  for(let [a,b,type] of modules){
   const cz=(a+b)/2,len=b-a;
   if(type==='niche'){
    B(tag,cab,0,x,.47,cz,k.tallD,.94,len-.006,.002);
    for(let y of [.32,.62,.84]){B(tag,'#827663',0,fx-.004,y,cz,.008,.003,len-.03);B(tag,'#a5a49d',0,fx-.016,y-.045,cz,.02,.014,.25,.003)}
-   B(tag,stone,0,x,.96,cz,k.tallD,.04,len-.006,.002);
+   B(tag,stone,8,x,.96,cz,k.tallD,.04,len-.006,.002);
    B(tag,cab,0,k.right-.05,1.63,cz,.10,1.3,len-.006);
    for(let zz of [a+.018,b-.018])B(tag,cab,0,x,1.62,zz,k.tallD,1.30,.036);
    for(let y of [1.43,1.88])B(tag,cab,0,x,y,cz,k.tallD,.035,len-.07);
@@ -165,21 +182,20 @@ function kitchenSet(){
  }
  // Island exact footprint, wood-facing base and stone worktop, four tucked stools.
  const ix=i.x+i.w/2,iz=i.z+i.l/2;
- B(tag,oak,3,ix,.44,i.z+.385,i.w-.04,.88,.77,.004);
- B(tag,stone,0,ix,i.h-.02,iz,i.w,.04,i.l,.005);
+ B(tag,'#98816a',0,ix,.045,i.z+.385,i.w-.105,.09,.67,.002);B(tag,oak,3,ix,.485,i.z+.385,i.w-.04,.79,.77,.004);
+ B(tag,stone,8,ix,i.h-.02,iz,i.w,.04,i.l,.004);B(tag,'#c6b8a5',8,ix,i.h-.041,iz,i.w-.008,.004,i.l-.008,.002);
  for(let xx of [i.x+.55,i.x+1.10,i.x+1.65])B(tag,'#a48766',0,xx,.45,i.z+.77,.002,.76,.003);
  for(let xx of k.stools){
   const zz=i.z+i.l;
   R(tag,'#c1ab8c',3,xx,.66,zz,.18,0,.045);
-  for(let dx of [-.105,.105])for(let dz of [-.105,.105])R(tag,'#ad9678',3,xx+dx,.319,zz+dz,.018,0,.638);
+  for(let dx of [-.105,.105])for(let dz of [-.105,.105])tube(tag,'#ad9678',3,[[xx+dx*1.3,.002,zz+dz*1.3],[xx+dx,.638,zz+dz]],.014,.020,12);
   for(let dz of [-.105,.105])B(tag,'#ad9678',3,xx,.24,zz+dz,.23,.024,.025);
  }
  // Two pendant positions, 73 cm spacing; 350 cm rear track.
  for(let xx of [i.x+.73,i.x+1.46]){
   R(tag,'#dedad0',0,xx,3.018,iz,.045,0,.035);
   R(tag,'#8a6757',0,xx,2.68,iz,.003,0,.64);
-  R(tag,'#f0eee6',0,xx,2.33,iz,.15,0,.042);
-  R(tag,'#f5f1e8',0,xx,2.365,iz,.09,0,.035);
+  object(tag,'#f0ede5',0,1,()=>{for(let j=0;j<96;j++){let a=j*Math.PI*2/96,b=(j+1)*Math.PI*2/96,p=(t,r,y)=>[xx+r*Math.cos(t),y,iz+r*Math.sin(t)];quad(p(a,.035,2.40),p(b,.035,2.40),p(b,.185,2.31),p(a,.185,2.31));}});R(tag,'#faf5e7',10,xx,2.32,iz,.045,0,.020);
  }
  B(tag,'#eeeae2',0,k.left+.46+1.75,3.015,-2.67,3.50,.034,.045);
  for(let xx of [.95,1.65,1.82,2.92,3.42,3.58])B(tag,'#eeeae2',0,xx,2.95,-2.67,.06,.10,.065,.007);
@@ -187,7 +203,7 @@ function kitchenSet(){
 function coffeeTable(){
  const t=D.table,x=t.x,z=t.z;
  // 97 cm diameter, raised oak perimeter rim, two interlocking curved support panels.
- R('base','#bca177',3,x,.350,z,t.r,.463,.060);
+ R('base','#bca177',3,x,.345,z,t.r,.463,.070);R('base','#c7ad84',3,x,.378,z,t.r,.463,.004);
  for(let a of [0,Math.PI/2]){
   const r=.462,h=.321,points=[[-r,.002],[-r,h],[r,h],[r,.002],[r-.028,.002]];
   // Concave arch: broad feet taper into an arched bridge at the top.
@@ -199,7 +215,7 @@ function coffeeTable(){
    let n=64;for(let j=0;j<n;j++){let u=-r+2*r*j/n,v=-r+2*r*(j+1)/n,b1=bot(u),b2=bot(v),t=.337,d=.018;quad(p(u,b1,-d),p(v,b2,-d),p(v,t,-d),p(u,t,-d));quad(p(v,b2,d),p(u,b1,d),p(u,t,d),p(v,t,d));quad(p(u,b1,d),p(v,b2,d),p(v,b2,-d),p(u,b1,-d));quad(p(u,t,-d),p(v,t,-d),p(v,t,d),p(u,t,d));}for(let u of [-r,r])quad(p(u,.002,-.018),p(u,.002,.018),p(u,.337,.018),p(u,.337,-.018));
   });
  }
- R('glass','#bfcfc8',7,x,.365,z,.463,0,.008,.23);
+ R('glass','#d6e0d9',7,x,.366,z,.463,0,.008,.16);R('glass','#91aaa0',7,x,.366,z,.463,.461,.008,.42);
 }
 function softShadow(x,z,rx,rz,opacity=.18,tag='shadow'){
  object(tag,'#65594a',0,opacity,()=>{let rings=12,n=64;for(let k=0;k<n;k++){let a=k*Math.PI*2/n,b=(k+1)*Math.PI*2/n;for(let i=0;i<rings;i++){let r0=i/rings,r1=(i+1)/rings,p=(r,t)=>[x+rx*r*Math.cos(t),.0025,z+rz*r*Math.sin(t)]; // per-vertex opacity varies toward the edge.
@@ -207,7 +223,28 @@ function softShadow(x,z,rx,rz,opacity=.18,tag='shadow'){
  vv(p(r0,a),a0);vv(p(r1,a),a1);vv(p(r1,b),a1);vv(p(r0,a),a0);vv(p(r1,b),a1);vv(p(r0,b),a0);
  } }});
 }
-function build(){if(gl)for(let o of objects)if(o.buf)gl.deleteBuffer(o.buf);objects=[];const {W,L,H}=D;
+function architectureDetails(){
+ const {W,L,H}=D,k=D.kitchen;
+ // Slim white skirting, layered brown aluminum sliding tracks and seals.
+ B('sidewall','#f5f3ee',0,-1.738,.038,3.35,.024,.076,3.5);
+ B('sidewall','#f5f3ee',0,-.875,.038,5.50,1.75,.076,.024);
+ for(let x of [.21,5.055])B('glasswall','#f5f3ee',0,x,.038,L-.013,x<1?.42:.59,.076,.024);
+ for(let z of [L+.012,L+.045,L+.078])B('glasswall','#514638',5,2.595,.012,z,4.35,.018,.012,.001);
+ for(let x of [.45,1.86,3.30,4.74]){
+  B('glasswall','#342c24',0,x-.027,1.4,L-.001,.009,2.70,.015);
+  B('glasswall','#78614a',5,x+.024,1.4,L-.006,.012,2.70,.020,.002);
+ }
+ for(let x of [1.86,3.30]){B('glasswall','#3b322a',5,x+.036,1.05,L-.03,.022,.17,.033,.005);B('glasswall','#695747',5,x+.036,1.05,L-.052,.018,.115,.014,.003)}
+ // Soffit and linear AC grille photographed across the kitchen/living transition.
+ B('soffit','#f1eee6',0,(k.left+W)/2,H-.115,-.065,W-k.left,.23,.32,.003);
+ B('soffit','#aaa89e',0,(k.left+W)/2,H-.10,.101,W-k.left-.22,.078,.008,.001);
+ object('soffit','#686c68',0,1,()=>{for(let x=k.left+.13;x<W-.12;x+=.014){quad([x,H-.137,.107],[x+.004,H-.137,.107],[x+.004,H-.065,.107],[x,H-.065,.107],[0,0,1])}});
+ // Outdoor terrace is shown only as a schematic neutral surface, no invented landscaping.
+ B('terrace','#d1cdc2',8,2.65,-.049,L+1.20,5.35,.09,2.40,.002);
+ object('terrace','#a8a39a',0,1,()=>{for(let x=0;x<5.36;x+=.6)quad([x,.0005,L],[x+.003,.0005,L],[x+.003,.0005,L+2.4],[x,.0005,L+2.4],[0,1,0]);for(let z=L;z<L+2.4;z+=.6)quad([0,.0005,z],[5.35,.0005,z],[5.35,.0005,z+.003],[0,.0005,z+.003],[0,1,0])});
+ for(let zz of [1.03,3.81]){B('tvwall','#f6f4ee',0,W-.065,1.935,zz,.128,.025,.24,.003);B('tvwall','#fff9e9',10,W-.062,1.949,zz,.095,.004,.19,.002)}
+}
+function build(){shadowDirty=true;if(gl)for(let o of objects)if(o.buf)gl.deleteBuffer(o.buf);objects=[];const {W,L,H}=D;
 B('base','#978b79',0,1.8,-.045,2.55,7.1,.09,5.1);const k=D.kitchen;B('context','#978b79',0,(k.left+W)/2,-.045,k.back/2,W-k.left,.09,-k.back);B('context','#978b79',0,(-1.75+k.left)/2,-.045,k.leftEnd/2,k.left+1.75,.09,-k.leftEnd);floorBoards('base',-1.75,0,W,L);floorBoards('context',k.left,k.back,W,0);floorBoards('context',-1.75,k.leftEnd,k.left,0);
 B('tvwall','#e5dfd3',0,W+.10,H/2,L/2,.20,H,L);B('tvwall','#f8f7f0',0,W-.012,.035,L/2,.023,.07,L);
 for(let [x,w] of [[.21,.42],[5.06,.58]]){B('glasswall','#e5dfd3',0,x,H/2,L+.10,w,H,.20);B('glasswall','#faf8f2',0,x,.035,L-.012,w,.07,.025)}
@@ -216,7 +253,7 @@ for(let y of [.035,2.765])B('glasswall','#604b3a',0,2.595,y,L+.05,4.35,.07,.08);
 for(let x of [.45,1.86,3.30,4.74])B('glasswall','#604b3a',0,x,1.4,L+.05,.058,2.73,.08);
 for(let [x,w] of [[1.155,1.37],[2.58,1.38],[4.02,1.38]])B('glasspane','#a7cbd0',0,x,1.4,L+.05,w,2.70,.012,0,0,.15);
 B('sidewall','#e5dfd3',0,-1.85,1.525,3.35,.20,3.05,3.5);B('sidewall','#e5dfd3',0,-.875,1.525,5.55,1.75,3.05,.20);B('base','#c2b8a8',0,-.875,.20,5.3,1.75,.40,.40);
-kitchenSet();
+kitchenSet();architectureDetails();
 sofa(D.main,true);sofa(D.small,false);diningSet();coffeeTable();
 for(let q of [D.main,D.small])softShadow(q.x+q.w/2,q.z+q.l/2,q.w*.83,q.l*.68,.24);
 softShadow(D.table.x,D.table.z,.68,.68,.19);softShadow(D.dining.x,D.dining.z,.80,D.dining.l*.66,.15);
@@ -229,13 +266,27 @@ for(let z of [1.03,3.81])B('tvwall','#f1eee6',0,W-.035,1.94,z,.065,.045,.22,.008
 let fx=2.7,fz=2.55;R('fan','#dedbd0',0,fx,3.025,fz,.085,0,.05);R('fan','#d4d2c8',0,fx,2.845,fz,.013,0,.34);R('fan','#e1dfd6',0,fx,2.65,fz,.105,0,.075);for(let i=0;i<3;i++){let a=i*Math.PI*2/3;object('fan','#a77c48',3,1,()=>{let p=[];for(let j=0;j<=24;j++){let t=j/24,rad=.07+.62*t,w=.115*Math.pow(Math.sin(Math.PI*t),.65)+.012;p.push([rad,w*.8+.065*t*t])}for(let j=24;j>=0;j--){let t=j/24,rad=.07+.62*t,w=.115*Math.pow(Math.sin(Math.PI*t),.65)+.012;p.push([rad,-w+.065*t*t])}let q=(p,y)=>[fx+p[0]*Math.cos(a)-p[1]*Math.sin(a),y,fz+p[0]*Math.sin(a)+p[1]*Math.cos(a)];for(let j=0;j<p.length;j++){let u=p[j],v=p[(j+1)%p.length];tri(q([.32,.025],2.725),q(u,2.725),q(v,2.725),[0,1,0],[0,1,0],[0,1,0]);tri(q([.32,.025],2.695),q(v,2.695),q(u,2.695),[0,-1,0],[0,-1,0],[0,-1,0]);quad(q(u,2.695),q(v,2.695),q(v,2.725),q(u,2.725));}})}
 if(gl)for(let o of objects){o.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,o.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(o.v),gl.STATIC_DRAW)}
 }
-let program,attrs={},uniforms={};
-function init(){if(!gl)return;const vs='attribute vec3 p,n,c;attribute float m,a;uniform mat4 V,P;varying vec3 pos,N,C;varying float M,A;void main(){pos=p;N=n;C=c;M=m;A=a;gl_Position=P*V*vec4(p,1.);}';const fs='precision highp float; varying vec3 pos,N,C; varying float M,A; uniform vec3 E; uniform float LightMode; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);} void main(){ vec3 n=normalize(N),color=C,v=normalize(E-pos); float day=LightMode<.5?1.:LightMode<1.5?.64:.21; vec3 ld=normalize(vec3(-.45,.9,.72)); float direct=max(0.,dot(n,ld)),fill=max(0.,dot(n,normalize(vec3(.5,.8,-.6)))); float ao=.84+.16*smoothstep(0.,.6,pos.y); float light=(.67+.29*direct*day+.10*fill)*ao; if(pos.y<.003 && M<.5)light=.9; if(M>.5&&M<1.5){  float row=floor(pos.x/.19),u=pos.x*95.+noise(vec2(pos.x*8.,pos.z*.68))*3.;  float grain=.035*sin(u*3.5+sin(pos.z*1.7+row)*2.)+.024*sin(u*8.5+noise(vec2(pos.x*60.,pos.z*1.5))*5.);  color*=1.+grain+.045*(noise(vec2(pos.x*23.,pos.z*.65))-.5); } if(M>1.5&&M<2.5){  vec2 uv=abs(n.y)>.55?pos.xz:abs(n.x)>.55?pos.zy:pos.xy;  float weave=sin(uv.x*2200.)*sin(uv.y*2200.);  color*=1.+.045*weave+.05*(noise(uv*280.)-.5);  light+=.06*pow(1.-max(0.,dot(n,v)),2.); } if(M>2.5&&M<3.5){  vec2 uv=abs(n.y)>.55?pos.xz:abs(n.x)>.55?pos.zy:pos.xy;  float g=sin(uv.x*320.+noise(uv*vec2(6.,2.))*6.);  color*=1.+.026*g+.055*(noise(uv*vec2(18.,2.))-.5); } if(M>3.5&&M<4.5){light=.95;float glare=pow(max(0.,dot(reflect(-ld,n),v)),14.);color+=vec3(.08,.085,.08)*glare*day;} if(M>4.5&&M<5.5){float spec=pow(max(0.,dot(reflect(-ld,n),v)),35.);light=.75+.25*direct;color+=vec3(.5)*spec;} if(M>5.5&&M<6.5){float sheen=pow(1.-max(0.,dot(n,v)),2.);color*=1.+.045*(noise(pos.xz*200.+pos.y*200.)-.5);light+=.10*sheen;} if(M>6.5){float fresnel=pow(1.-abs(dot(n,v)),3.);color=mix(color,vec3(.92,.95,.93),fresnel*.65);light=1.;} vec3 tint=LightMode>1.5?vec3(1.10,.94,.78):vec3(1.015,1.,.974); gl_FragColor=vec4(clamp(color*light*tint,0.,1.),A); }';
-function shader(t,s){let a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a}program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);for(let a of ['p','n','c','m','a']){attrs[a]=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(attrs[a])}for(let a of ['V','P','E','LightMode'])uniforms[a]=gl.getUniformLocation(program,a);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+let program,attrs={},uniforms={},shadowProgram=null,shadowTex=null,shadowFbo=null,shadowReady=false,shadowDirty=true;const SH=1536,lightDir=unit([-.35,.72,1.0]),lightCenter=[1.8,.65,1.0],lightEye=add(lightCenter,mul(lightDir,11));const lightV=look(lightEye,lightCenter),lightP=[.115,0,0,0,0,.115,0,0,0,0,-.1,0,0,0,-1.1,1];
+function init(){if(!gl)return;const vs='attribute vec3 p,n,c;attribute float m,a;uniform mat4 V,P,LV,LP;varying vec3 pos,N,C;varying float M,A;varying vec4 Lpos;void main(){pos=p;N=n;C=c;M=m;A=a;Lpos=LP*LV*vec4(p,1.);gl_Position=P*V*vec4(p,1.);}';const fs='precision highp float; varying vec3 pos,N,C;varying float M,A;varying vec4 Lpos; uniform vec3 E;uniform float LightMode,UseShadow;uniform sampler2D ShadowMap; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){return noise(p)*.57+noise(p*2.03)*.28+noise(p*4.11)*.15;} float shadow(vec3 n,vec3 ld){if(UseShadow<.5)return 1.;vec3 q=Lpos.xyz/Lpos.w*.5+.5;if(q.x<.002||q.x>.998||q.y<.002||q.y>.998||q.z<0.||q.z>1.)return 1.;float sum=0.;float bias=.0014+.0015*(1.-max(0.,dot(n,ld)));for(int x=-1;x<=1;x++){for(int y=-1;y<=1;y++){vec2 rg=texture2D(ShadowMap,q.xy+vec2(float(x),float(y))*.0012).rg;float z=rg.x+rg.y/255.;sum+=step(q.z-bias,z);}}return sum/9.;} float windowLight(vec3 p){  if(p.z>5.10)return 1.;  vec3 q=p+vec3(-.35,.72,1.)*(5.10-p.z);  float mask=smoothstep(.40,.48,q.x)*(1.-smoothstep(4.70,4.78,q.x))*smoothstep(.015,.055,q.y)*(1.-smoothstep(2.73,2.80,q.y));  float frame=1.;frame*=smoothstep(.015,.045,abs(q.x-1.86));frame*=smoothstep(.015,.045,abs(q.x-3.30));return mask*frame; } void main(){  vec3 n=normalize(N),v=normalize(E-pos),color=C,ld=normalize(vec3(-.35,.72,1.));  float day=LightMode<.5?1.:LightMode<1.5?.42:.055;  float direct=max(0.,dot(n,ld)),fill=max(0.,dot(n,normalize(vec3(.25,.75,-.7))));  float sun=day*direct*windowLight(pos)*shadow(n,ld);  float roomFill=(.22+.10*fill+.085*max(n.y,0.))*(LightMode>1.5?.72:1.);  float ao=.88+.12*smoothstep(0.,.25,pos.y);  float light=(.57+roomFill+.28*sun)*ao;  vec2 uv=abs(n.y)>.55?pos.xz:abs(n.x)>.55?pos.zy:pos.xy;  if(M>.5&&M<1.5){float warp=fb(vec2(pos.x*9.,pos.z*.7))*4.;float u=pos.x*155.+warp;float grain=.032*sin(u*2.7)+.014*sin(u*13.+noise(vec2(pos.x*55.,pos.z*1.8))*5.);float pore=pow(noise(vec2(pos.x*650.,pos.z*18.)),7.);color*=1.+grain+.055*(fb(vec2(pos.x*27.,pos.z*.8))-.5)-.035*pore;light+=.045*pow(max(0.,dot(reflect(-ld,n),v)),18.)*day;}  if(M>1.5&&M<2.5){float weave=sin(uv.x*2400.)*sin(uv.y*2400.);color*=1.+.033*weave+.067*(fb(uv*180.)-.5);light+=.047*pow(1.-max(0.,dot(n,v)),2.);}  if(M>2.5&&M<3.5){float u=uv.x*180.+fb(uv*vec2(6.,.8))*7.;color*=1.+.037*sin(u*2.)+.018*sin(u*8.)+.035*(fb(uv*vec2(40.,2.))-.5);}  if(M>3.5&&M<4.5){light=.96;float refl=pow(max(0.,dot(reflect(-ld,n),v)),8.);color+=vec3(.065,.07,.065)*refl*day;}  if(M>4.5&&M<5.5){float spec=pow(max(0.,dot(reflect(-ld,n),v)),36.);float env=.45+.38*max(n.y,0.)+.13*sin(n.z*16.+n.x*6.);color=color*env+vec3(.55)*spec;light=1.;}  if(M>5.5&&M<6.5){float sheen=pow(1.-max(0.,dot(n,v)),2.);color*=1.+.055*(fb(uv*150.)-.5)+.025*sin(uv.y*850.);light+=.09*sheen;}  if(M>6.5&&M<7.5){float fresnel=pow(1.-abs(dot(n,v)),3.);color=mix(color,vec3(.93,.95,.94),fresnel*.70);light=1.;}  if(M>7.5&&M<8.5){float chip=fb(uv*vec2(21.,19.));float fleck=smoothstep(.52,.66,chip);color=mix(color,color*vec3(.93,.91,.86),fleck*.68);color+=.04*smoothstep(.60,.76,fb(uv*7.));light+=.055*pow(max(0.,dot(reflect(-ld,n),v)),18.);}  if(M>8.5&&M<9.5){color*=1.+.035*(fb(uv*vec2(95.,3.))-.5);light+=.025*pow(max(0.,dot(reflect(-ld,n),v)),13.);}  if(M>9.5){light=LightMode>1.5?1.30:1.0;}  if(M<.5){color*=1.+.009*(noise(uv*400.)-.5);}  if(LightMode>1.5){for(int j=0;j<2;j++){float zz=j==0?1.03:3.81;float g=exp(-pow((pos.z-zz)/.48,2.)-pow((pos.y-2.19)/.55,2.)-pow((pos.x-5.35)/.30,2.));light+=g*.21;}float spot=exp(-pow((pos.x-2.31)/1.3,2.)-pow((pos.z+1.22)/.9,2.));light+=spot*.18;}  vec3 tint=LightMode>1.5?vec3(1.095,.965,.86):vec3(1.01,1.,.985);  gl_FragColor=vec4(clamp(color*light*tint,0.,1.),A); }';
+function shader(t,s){let a=gl.createShader(t);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a}program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);for(let a of ['p','n','c','m','a']){attrs[a]=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(attrs[a])}for(let a of ['V','P','E','LightMode','LV','LP','UseShadow','ShadowMap'])uniforms[a]=gl.getUniformLocation(program,a);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);try{initShadows(shader)}catch(e){shadowReady=false;console.warn('Shadow mapping unavailable',e)}}
+function initShadows(shader){
+ shadowProgram=gl.createProgram();gl.attachShader(shadowProgram,shader(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 LV,LP;void main(){gl_Position=LP*LV*vec4(p,1.);}'));gl.attachShader(shadowProgram,shader(gl.FRAGMENT_SHADER,'precision highp float;void main(){float z=gl_FragCoord.z*255.;gl_FragColor=vec4(floor(z)/255.,fract(z),0.,1.);}'));gl.linkProgram(shadowProgram);if(!gl.getProgramParameter(shadowProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shadowProgram));
+ shadowTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SH,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(let p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);for(let p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+ shadowFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,shadowTex,0);let depth=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SH,SH);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);shadowReady=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(program);
+}
+function shadowPass(){
+ if(!shadowReady||!shadowDirty||!$('shadows').checked)return;
+ shadowDirty=false;gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,SH,SH);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.useProgram(shadowProgram);
+ for(let a of Object.values(attrs))gl.disableVertexAttribArray(a);
+ let p=gl.getAttribLocation(shadowProgram,'p');gl.enableVertexAttribArray(p);gl.uniformMatrix4fv(gl.getUniformLocation(shadowProgram,'LV'),false,new Float32Array(lightV));gl.uniformMatrix4fv(gl.getUniformLocation(shadowProgram,'LP'),false,new Float32Array(lightP));
+ // Keep artificial cutaway walls/ceilings out of the directional map; the window aperture is applied in the main shader.
+ for(let o of objects){if(o.a!==1||['ceiling','soffit','tvwall','sidewall','terrace','fan'].includes(o.tag)||o.tag.startsWith('kitchen')||o.tag==='glasswall'||o.tag==='glasspane'||(o.tag==='context'&&!$('context').checked)||o.m===1)continue;gl.bindBuffer(gl.ARRAY_BUFFER,o.buf);gl.vertexAttribPointer(p,3,gl.FLOAT,false,44,0);gl.drawArrays(gl.TRIANGLES,0,o.v.length/11);}
+ gl.disableVertexAttribArray(p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(program);for(let a of Object.values(attrs))gl.enableVertexAttribArray(a);gl.enable(gl.BLEND);
+}
 function camera(){if(eyePreset)return {eye:eyePreset,at:atPreset};let d=dist*Math.max(1,.98/(canvas.clientWidth/Math.max(1,canvas.clientHeight)));return {eye:add(target,[d*Math.cos(pitch)*Math.sin(yaw),d*Math.sin(pitch),d*Math.cos(pitch)*Math.cos(yaw)]),at:target}}
-function visible(o,e){return !((o.tag==='context'||o.tag.startsWith('kitchen'))&&!$('context').checked||o.tag==='kitchenleft'&&e[0]<D.kitchen.left||o.tag==='kitchenright'&&e[0]>D.W||o.tag.startsWith('kitchenback')&&e[2]<D.kitchen.back||o.tag==='sidewall'&&(e[0]<-1.75||e[2]>5.1)||o.tag==='fan'&&!eyePreset||o.tag==='ceiling'&&(!eyePreset||!$('ceiling').checked)||o.tag==='tvwall'&&(!$('walls').checked||e[0]>5.35)||(o.tag==='glasswall'||o.tag==='glasspane')&&(!$('glazing').checked||e[2]>5.25))}
+function visible(o,e){return !((o.tag==='context'||o.tag.startsWith('kitchen'))&&!$('context').checked||o.tag==='kitchenleft'&&e[0]<D.kitchen.left||o.tag==='kitchenright'&&e[0]>D.W||o.tag.startsWith('kitchenback')&&e[2]<D.kitchen.back||o.tag==='sidewall'&&(e[0]<-1.75||e[2]>5.1)||o.tag==='terrace'&&!$('glazing').checked||o.tag==='soffit'&&(!$('context').checked||!eyePreset)||o.tag==='fan'&&!eyePreset||o.tag==='ceiling'&&(!eyePreset||!$('ceiling').checked)||o.tag==='tvwall'&&(!$('walls').checked||e[0]>5.35)||(o.tag==='glasswall'||o.tag==='glasspane')&&(!$('glazing').checked||e[2]>5.25))}
 function render(exportWidth=0){if(mode==='plan')return;let quality=$('quality').value,dpr=exportWidth?exportWidth/Math.max(1,canvas.clientWidth):quality==='low'?1:quality==='high'?Math.min(4,Math.max(2,3840/Math.max(canvas.clientWidth,1))):Math.min(3,devicePixelRatio||1),w=Math.max(1,Math.min(4096,Math.round(canvas.clientWidth*dpr))),h=Math.max(1,Math.min(4096,Math.round(canvas.clientHeight*dpr)));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}let {eye,at}=camera(),fov=(eyePreset?65:46)*Math.PI/180;if(!gl){if(!ctx)return;ctx.fillStyle='#e9e9e4';ctx.fillRect(0,0,w,h);let fwd=unit(sub(at,eye)),right=unit(cross(fwd,[0,1,0])),up=cross(right,fwd),f=h/2/Math.tan(fov/2),faces=[];for(let o of objects){if(!visible(o,eye))continue;for(let i=0;i<o.v.length;i+=33){let v=o.v,points=[v.slice(i,i+3),v.slice(i+11,i+14),v.slice(i+22,i+25)],n=unit(v.slice(i+3,i+6)),mid=mul(add(add(points[0],points[1]),points[2]),1/3);if(dot(n,sub(eye,mid))<0&&o.a===1)continue;let p=points.map(p=>{let d=sub(p,eye),z=dot(d,fwd);return [w/2+f*dot(d,right)/z,h/2-f*dot(d,up)/z,z]});if(p.some(p=>p[2]<.07))continue;let light=.73+.24*Math.max(0,dot(n,unit([-.65,1,.48])));faces.push({p,z:p.reduce((s,p)=>s+p[2],0)/3,c:o.c.map(x=>Math.round(x*light*255)),a:o.a})}}faces.sort((a,b)=>b.z-a.z);for(let f of faces){ctx.beginPath();f.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='rgba('+f.c.join(',')+','+f.a+')';ctx.fill()}return}
-gl.viewport(0,0,w,h);gl.clearColor(.925,.926,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(uniforms.E,new Float32Array(eye));gl.uniform1f(uniforms.LightMode,({day:0,soft:1,evening:2})[$('lighting').value]??0);gl.uniformMatrix4fv(uniforms.V,false,new Float32Array(look(eye,at)));gl.uniformMatrix4fv(uniforms.P,false,new Float32Array(proj(fov,w/h)));function draw(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.buf);for(let [a,n,off] of [['p',3,0],['n',3,12],['c',3,24],['m',1,36],['a',1,40]])gl.vertexAttribPointer(attrs[a],n,gl.FLOAT,false,44,off);gl.drawArrays(gl.TRIANGLES,0,o.v.length/11)}gl.depthMask(true);for(let o of objects)if(o.a===1&&visible(o,eye))draw(o);gl.depthMask(false);for(let o of objects.filter(o=>o.a<1&&visible(o,eye)).sort((a,b)=>{let d=o=>Math.hypot(o.v[0]-eye[0],o.v[1]-eye[1],o.v[2]-eye[2]);return (a.tag.includes('shadow')?-1:b.tag.includes('shadow')?1:d(b)-d(a))}))draw(o);gl.depthMask(true)}
+shadowPass();gl.viewport(0,0,w,h);gl.clearColor(.925,.926,.91,1);gl.uniformMatrix4fv(uniforms.LV,false,new Float32Array(lightV));gl.uniformMatrix4fv(uniforms.LP,false,new Float32Array(lightP));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.uniform1i(uniforms.ShadowMap,0);gl.uniform1f(uniforms.UseShadow,shadowReady&&$('shadows').checked?1:0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(uniforms.E,new Float32Array(eye));gl.uniform1f(uniforms.LightMode,({day:0,soft:1,evening:2})[$('lighting').value]??0);gl.uniformMatrix4fv(uniforms.V,false,new Float32Array(look(eye,at)));gl.uniformMatrix4fv(uniforms.P,false,new Float32Array(proj(fov,w/h)));function draw(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.buf);for(let [a,n,off] of [['p',3,0],['n',3,12],['c',3,24],['m',1,36],['a',1,40]])gl.vertexAttribPointer(attrs[a],n,gl.FLOAT,false,44,off);gl.drawArrays(gl.TRIANGLES,0,o.v.length/11)}gl.depthMask(true);for(let o of objects)if(o.a===1&&visible(o,eye))draw(o);gl.depthMask(false);for(let o of objects.filter(o=>o.a<1&&visible(o,eye)).sort((a,b)=>{let d=o=>Math.hypot(o.v[0]-eye[0],o.v[1]-eye[1],o.v[2]-eye[2]);return (a.tag.includes('shadow')?-1:b.tag.includes('shadow')?1:d(b)-d(a))}))draw(o);gl.depthMask(true)}
 function drawPlan(){const {W,L,main:m,small:s,table:t}=D,sc=90,X=x=>190+x*sc,Z=z=>355+z*sc;let a=[];const rect=(x,z,w,l,c,r=0)=>a.push('<rect x="'+X(x)+'" y="'+Z(z)+'" width="'+w*sc+'" height="'+l*sc+'" rx="'+r+'" fill="'+c+'" stroke="#80776c" stroke-width="1"/>'),txt=(x,z,t,n=13)=>a.push('<text x="'+X(x)+'" y="'+Z(z)+'" text-anchor="middle" fill="#4e493f" font-size="'+n+'">'+t+'</text>'),line=(x,z,x2,z2,c='#8d8276')=>a.push('<path d="M'+X(x)+' '+Z(z)+' L'+X(x2)+' '+Z(z2)+'" fill="none" stroke="'+c+'" stroke-width="1.2"/>');
 const k=D.kitchen,i=k.island;
 const paintFloor=(x0,z0,x1,z1)=>{rect(x0,z0,x1-x0,z1-z0,'#eee5d7');planks(x0,z0,x1,z1,(x,z,w,l,c)=>a.push('<rect x="'+X(x)+'" y="'+Z(z)+'" width="'+w*sc+'" height="'+l*sc+'" fill="'+c+'" fill-opacity=".36" stroke="#b9ab98" stroke-width=".4"/>'))};
@@ -262,10 +313,10 @@ function free(){if(!eyePreset)return;target=atPreset.slice();let d=sub(eyePreset
 let pointers=new Map(),last=null,queued=false;function state(){let p=[...pointers.values()];return p.length===1?{x:p[0].x,y:p[0].y,n:1}:p.length>1?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),n:2}:null}
 function schedule(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last=state()});canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});let s=state();if(last&&last.n===s.n){free();let dx=s.x-last.x,dy=s.y-last.y;if(s.n===2||e.shiftKey||e.buttons===2){target=add(target,add(mul([Math.cos(yaw),0,-Math.sin(yaw)],-dx*dist*.0018),[0,dy*dist*.0018,0]));if(s.n===2&&last.d>5&&s.d>5)dist=clamp(dist*last.d/s.d,1.8,25)}else{yaw-=dx*.008;pitch=clamp(pitch+dy*.008,-.05,1.52)}schedule()}last=s});for(let event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{pointers.delete(e.pointerId);last=state()});canvas.addEventListener('contextmenu',e=>e.preventDefault());function zoom(f){if(mode==='plan')return;free();dist=clamp(dist*f,1.8,25);schedule()}canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));$('plus').onclick=()=>zoom(.85);$('minus').onclick=()=>zoom(1.18);$('reset').onclick=()=>setView('orbit');for(let id of ['walls','glazing','context','quality','lighting','ceiling'])$(id).onchange=()=>{if(mode==='plan')drawPlan();else schedule()};$('tvsize').onchange=e=>{size=+e.target.value;refreshConsole();queueConsoleBuild()};window.addEventListener('resize',schedule);
-$('save').onclick=()=>{if(mode==='plan'){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(plan)],{type:'image/svg+xml'}));a.download='living-dining-kitchen-v9-plan.svg';a.click()}else{render();let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='living-dining-kitchen-v9.png';a.click()}};
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));$('plus').onclick=()=>zoom(.85);$('minus').onclick=()=>zoom(1.18);$('reset').onclick=()=>setView('orbit');for(let id of ['walls','glazing','context','quality','lighting','ceiling','shadows'])$(id).onchange=()=>{shadowDirty=true;if(mode==='plan')drawPlan();else schedule()};$('tvsize').onchange=e=>{size=+e.target.value;refreshConsole();queueConsoleBuild()};window.addEventListener('resize',schedule);
+$('save').onclick=()=>{if(mode==='plan'){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(plan)],{type:'image/svg+xml'}));a.download='living-dining-kitchen-v10-plan.svg';a.click()}else{render();let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='living-dining-kitchen-v10.png';a.click()}};
 
-$('saveHD').onclick=()=>{if(mode==='plan'){$('save').onclick();return}render(3840);let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='living-dining-kitchen-v9-4k.png';a.click();schedule()};
+$('saveHD').onclick=()=>{if(mode==='plan'){$('save').onclick();return}render(3840);let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='living-dining-kitchen-v10-4k.png';a.click();schedule()};
 const boardIds=['boardLength','boardDepth','boardThickness','boardFloor','boardGap','boardFinish'];
 const boardDefaults=[240,35,4,12,22,'natural'];
 const oakColors={natural:'#b38c60',light:'#cfbb98',rustic:'#9e754f',smoked:'#70513b'};
