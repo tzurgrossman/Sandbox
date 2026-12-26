@@ -9,17 +9,36 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: living-room-gallery-v24
+  group: living-room-gallery
   cancel-in-progress: true
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Blender and its Python dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+      - name: Smoke render both lighting modes
+        run: |
+          node --max-old-space-size=4096 living-room-v5/gallery-build.mjs living smoke day
+          node --max-old-space-size=4096 living-room-v5/gallery-build.mjs living smoke evening
   render:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 8
       matrix:
         view: [living, wide, kitchen, dining, niche, detail, sofaDetail, chairDetail, tv, glass]
+        light: [day, evening]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +47,13 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
-          blender --version
-      - name: Render 4K Cycles image
-        run: node --max-old-space-size=4096 living-room-v5/gallery-build.mjs ${{ matrix.view }} high
+          sudo apt-get install -y blender python3-numpy
+      - name: Render 6K Cycles image
+        run: node --max-old-space-size=4096 living-room-v5/gallery-build.mjs ${{ matrix.view }} ultra ${{ matrix.light }}
       - uses: actions/upload-artifact@v4
         with:
-          name: gallery-${{ matrix.view }}
-          path: living-room-v5/gallery-v24/${{ matrix.view }}.png
+          name: gallery-${{ matrix.light }}-${{ matrix.view }}
+          path: living-room-v5/gallery-v25/${{ matrix.light }}/${{ matrix.view }}.png
           if-no-files-found: error
           retention-days: 7
   publish:
@@ -53,15 +71,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: gallery-*
-          path: living-room-v5/gallery-v24
-          merge-multiple: true
-      - name: Validate gallery
-        run: node living-room-v5/gallery-build.mjs manifest high
+          path: /tmp/gallery-artifacts
+      - name: Assemble and validate gallery
+        run: |
+          for light in day evening; do
+            mkdir -p living-room-v5/gallery-v25/$light
+            for view in living wide kitchen dining niche detail sofaDetail chairDetail tv glass; do
+              cp "/tmp/gallery-artifacts/gallery-$light-$view/$view.png" "living-room-v5/gallery-v25/$light/$view.png"
+            done
+          done
+          node living-room-v5/gallery-build.mjs manifest ultra
       - name: Publish completed images
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add living-room-v5/gallery-v24/*.png living-room-v5/gallery-v24/manifest.json
+          git add living-room-v5/gallery-v25/day/*.png living-room-v5/gallery-v25/evening/*.png living-room-v5/gallery-v25/manifest.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish V24 offline 4K Cycles gallery"
+          git commit -m "Publish V25 offline 6K day and evening Cycles gallery"
           git push origin HEAD:main
