@@ -1014,6 +1014,47 @@ window.renderLab={select:async c=>{$('labEngine').value=c;await selectEngine();r
 
 
 /* UI composition: move the original controls rather than cloning or rebinding them. */
+
+async function createNativeGLB(){
+ const [T,{GLTFExporter}]=await timeout(Promise.all([import('three'),import('three/addons/exporters/GLTFExporter.js')]));
+ if(sceneDirty||!objects.length){build();sceneDirty=false}
+ const root=new T.Scene();root.name='Gesher HaZiv V26';const groups=new Map(),materials=new Map(),textures=new Map();
+ const names=['Paint','Parquet','Upholstery','Oak','Dark surface','Metal','Textile','Glass','Stone','Surface','Light fixture','Lacquer','Wood grain','Surface','Fabric'];
+ const textureFor=m=>{if(!textures.has(m)){const t=new T.CanvasTexture(materialMap(m,true));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.name=names[m]+' procedural';textures.set(m,t)}return textures.get(m)};
+ let count=0;
+ try{
+  // Export the complete generated model, not the camera-dependent cutaway.
+  // Geometry already uses metres and a right-handed Y-up coordinate system.
+  for(const o of objects){
+   if(!o.v.length||o.tag.includes('shadow')||(o.a<1&&o.m===0))continue;
+   const key=[o.tag,o.m,o.a,...o.c].join('|');
+   if(!groups.has(key))groups.set(key,{tag:o.tag,m:o.m,a:o.a,c:o.c,parts:[],count:0});
+   const g=groups.get(key);g.parts.push(o);g.count+=o.v.length/11;
+  }
+  for(const g of groups.values()){
+   const pos=new Float32Array(g.count*3),normal=new Float32Array(g.count*3),uv=new Float32Array(g.count*2);let k=0;
+   for(const o of g.parts){const v=o.v;for(let i=0;i<v.length;i+=33){
+    const a=[v[i+11]-v[i],v[i+12]-v[i+1],v[i+13]-v[i+2]],b=[v[i+22]-v[i],v[i+23]-v[i+1],v[i+24]-v[i+2]];
+    const n=[v[i+3]+v[i+14]+v[i+25],v[i+4]+v[i+15]+v[i+26],v[i+5]+v[i+16]+v[i+27]];
+    const order=dot(cross(a,b),n)<0?[0,22,11]:[0,11,22];
+    for(const off of order){const j=i+off,x=v[j],y=v[j+1],z=v[j+2],nx=v[j+3],ny=v[j+4],nz=v[j+5];pos.set([x,y,z],k*3);normal.set(unit([nx,ny,nz]),k*3);uv.set(Math.abs(ny)>.55?[x,z]:Math.abs(nx)>.55?[z,y]:[x,y],k*2);k++}
+   }}
+   const mk=[g.m,g.a,...g.c].join('|');let mat=materials.get(mk);
+   if(!mat){mat=new T.MeshStandardMaterial({color:new T.Color(...g.c.map(lin)),roughness:rough[g.m]??.8,metalness:metal(g.m),side:T.DoubleSide,transparent:g.a<1,opacity:g.m===7?Math.max(.12,g.a):g.a,map:[0,1,2,3,6,8,12,14].includes(g.m)?textureFor(g.m):null});mat.name=(names[g.m]||'Material')+'_'+g.c.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');if(g.m===10&&$('fixtures').checked){mat.emissive.setHex(0xffdfb0);mat.emissiveIntensity=1}materials.set(mk,mat)}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(normal,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));const mesh=new T.Mesh(geo,mat);mesh.name=g.tag+'_'+root.children.length;root.add(mesh);count+=k/3;
+  }
+  if(!count)throw Error('No geometry to export');
+  const buffer=await new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:false,maxTextureSize:1024});
+  if(!(buffer instanceof ArrayBuffer)||new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error('Invalid GLB output');
+  return {buffer,count,meshes:root.children.length};
+ }finally{root.traverse(n=>n.geometry?.dispose());for(const m of materials.values())m.dispose();for(const t of textures.values())t.dispose()}
+}
+async function exportNativeGLB(){
+ const b=$('studioGLB');b.disabled=true;status('Preparing complete house GLB…');
+ try{const {buffer,count,meshes}=await createNativeGLB(),url=URL.createObjectURL(new Blob([buffer],{type:'model/gltf-binary'})),a=document.createElement('a');a.href=url;a.download='gesher-haziv-v26.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status('GLB exported · '+count.toLocaleString()+' triangles · '+meshes+' meshes · '+(buffer.byteLength/1048576).toFixed(1)+' MB')}
+ catch(e){status('GLB export failed · '+e.message)}finally{b.disabled=false}
+}
+
 function mountStudio(){
  const el=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;if(parent)parent.append(n);return n};
  const button=(parent,text,fn,id)=>{const n=el('button','',parent,text);n.type='button';if(id)n.id=id;n.addEventListener('click',fn);return n};
@@ -1062,7 +1103,7 @@ function mountStudio(){
  p=disclosure(panes.graphics,'Original renderer settings');field(p,'quality','Shader quality');field(p,'renderer','Material mode');el('p','',p,'These settings apply to the original V26 renderer. The resolution selector above controls the live canvas.');
  p=section(panes.export,'Snapshots');const exportLive=button(p,'Save current live frame',()=>$('labSave').click());move(p,'save','saveHD');$('save').textContent='Original renderer · 4K / plan SVG';$('saveHD').textContent='Original renderer · 6K / plan SVG';el('p','',p,'The header Snapshot button saves the active engine at its selected resolution. The 4K/6K tools use the original renderer.');
  p=disclosure(panes.export,'Photo rendering & Blender');move(p,'photoControls');el('p','',p,'Offline photo rendering and Blender export use the original V26 geometry and camera.');
- p=section(panes.export,'Original project');const link=el('a','',p,'Open unified V26 & Cycles gallery');link.href='../home-unified-v26/';link.target='_blank';link.rel='noopener';el('p','',p,'This lab is for interactive renderer comparisons; the original project and offline gallery remain separate.');
+ p=section(panes.export,'Native renderer POC');button(p,'Export house · GLB',exportNativeGLB,'studioGLB');el('p','',p,'Import into Twinmotion, Unreal Engine or Blender. Exports generated geometry, named PBR materials and embedded procedural textures in metres. Lighting, saved cameras and interactive controls must be configured in the target application.');p=section(panes.export,'Original project');const link=el('a','',p,'Open unified V26 & Cycles gallery');link.href='../home-unified-v26/';link.target='_blank';link.rel='noopener';el('p','',p,'This lab is for interactive renderer comparisons; the original project and offline gallery remain separate.');
  const foot=el('footer','studio-footer',app);const dot=el('span','studio-dot',foot);dot.setAttribute('aria-hidden','true');move(foot,'status','labState','resolutionInfo');$('labState').setAttribute('aria-live','polite');
  const note=$('controlNote');panes.graphics.append(note);note.style.cssText='display:block;margin-top:12px;line-height:1.5;color:var(--studio-muted)';const gallery=$('galleryStatus');gallery.textContent='Live rendering comparison · offline gallery available in the original project.';panes.export.append(gallery);gallery.style.cssText='background:transparent;border:0;padding:8px 0;font-size:11px';
  const settings=button(actions,'Settings',()=>showInspector(!inspectorOpen));settings.id='studioSettings';settings.setAttribute('aria-controls','studioInspector');settings.setAttribute('aria-expanded','false');
