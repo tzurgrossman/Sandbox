@@ -1,6 +1,11 @@
 const {chromium}=require('playwright');
 const {PNG}=require('pngjs');
 const assert=require('node:assert/strict');const fs=require('fs');
+// Fail before launching a browser if the inline application cannot parse.
+const vm=require('node:vm'),html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+ if(!/\b(?:type|src)\s*=/.test(match[1])&&match[2].trim())new vm.Script(match[2],{filename:'home-studio/index.html inline script'});
+}
 (async()=>{
  fs.mkdirSync('house-studio-results',{recursive:true});const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));const results=[];
  try{
