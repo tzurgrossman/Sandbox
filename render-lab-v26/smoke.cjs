@@ -11,6 +11,36 @@ const assert=require('node:assert/strict');
  try{
   await page.goto('http://127.0.0.1:8765/render-lab-v26/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderLab&&window.renderLab.getState().triangles>1000,{},{timeout:90000});
+  // Verify the studio shell before running renderer tests.
+  await page.waitForSelector('#studioApp');
+  assert.equal(await page.locator('#studioInspector').isVisible(),false,'Inspector should start collapsed');
+  await page.locator('#studioSettings').click();
+  assert.equal(await page.locator('#studioInspector').isVisible(),true);
+  for(const tab of ['scene','light','graphics','export']){
+   await page.locator('#studio-tab-'+tab).click();
+   assert.equal(await page.locator('#studio-pane-'+tab).isVisible(),true);
+   assert.equal(await page.locator('#studio-tab-'+tab).getAttribute('aria-selected'),'true');
+  }
+  await page.locator('#studio-tab-scene').click();
+  assert.equal(await page.locator('#tvsize').isVisible(),true);
+  await page.locator('#studio-tab-light').click();
+  assert.equal(await page.locator('#sunTime').isVisible(),true);
+  await page.locator('#studioSettings').click();
+  await page.locator('#studioFocus').click();
+  assert.equal(await page.locator('#studioNav').isVisible(),false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#studioNav').isVisible(),true);
+  for(const v of ['living','kitchen','porch','plan','orbit','living']){
+   await page.locator('[data-view="'+v+'"]').click();
+   assert.equal(await page.evaluate(()=>window.renderLab.getState().mode),v);
+  }
+  await page.screenshot({path:'render-lab-results/studio-desktop.png'});
+  await page.locator('#studioSettings').click();
+  await page.locator('#studio-tab-graphics').click();
+  await page.screenshot({path:'render-lab-results/studio-graphics.png'});
+  await page.locator('#studioSettings').click();
+  const dimensions=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:window.innerWidth,view:document.getElementById('viewport').getBoundingClientRect().height}));
+  assert.ok(dimensions.scroll<=dimensions.width+1&&dimensions.view>400,'Desktop viewport overflow or too short');
   await page.selectOption('#labRes','1920');
   for(const engine of ['base','three','three-ultra','babylon','gpu']){
    try{
