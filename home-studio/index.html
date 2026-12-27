@@ -908,6 +908,27 @@ const roomWalls=[
  [3.5,6.67,-8.15,6.67,-11.75,-11.55,-10.65],[3.5,6.67,-11.75,6.67,-13.75,-13.5,-12.75],[3.5,6.67,-13.75,6.67,-17.35,-15.1,-14.2],
  [3.5,6.75,-9.15,10.85,-9.15,7.0,7.9],[3.5,6.75,-14.90,10.85,-14.90,null,null]];
 const tracedDoors=[];for(const [i,w] of roomWalls.entries()){const [h,x1,y1,x2,y2,g1,g2]=w;if(g1===null)continue;const horizontal=y1===y2,key='roomDoor'+i,center=(g1+g2)/2,p=horizontal?sitePoint(center,y1,h+1.05):sitePoint(x1,center,h+1.05);openingStates[key]=true;openingTitles[key]=(h?'Upper':'Ground')+' interior door '+(i+1)+' · provisional';openingPositions[key]=p;tracedDoors.push({key,h,horizontal,p,width:g2-g1})}
+
+// Stair traced from A-01/A-02: 1–5 north, 6–7 winders, 8–9 east,
+// 10 landing, 11–16 south, 17 landing, 18–19 east, 20 upper landing.
+const stairPlan=[
+ ...Array.from({length:5},(_,i)=>({n:i+1,poly:[[3.33,-6.75+i*.28],[4.33,-6.75+i*.28],[4.33,-6.47+i*.28],[3.33,-6.47+i*.28]],axis:'north'})),
+ {n:6,poly:[[3.33,-5.35],[4.33,-5.35],[3.33,-4.35]],axis:'turn'},
+ {n:7,poly:[[3.33,-4.35],[4.33,-5.35],[4.33,-4.35]],axis:'turn'},
+ {n:8,poly:[[4.33,-5.35],[4.61,-5.35],[4.61,-4.35],[4.33,-4.35]],axis:'east'},
+ {n:9,poly:[[4.61,-5.35],[4.89,-5.35],[4.89,-4.35],[4.61,-4.35]],axis:'east'},
+ {n:10,poly:[[4.89,-5.35],[5.93,-5.35],[5.93,-4.35],[4.89,-4.35]],axis:'landing'},
+ ...Array.from({length:6},(_,i)=>({n:11+i,poly:[[4.93,-5.35-i*.28],[5.93,-5.35-i*.28],[5.93,-5.63-i*.28],[4.93,-5.63-i*.28]],axis:'south'})),
+ {n:17,poly:[[4.93,-7.03],[5.93,-7.03],[5.93,-8.05],[4.93,-8.05]],axis:'landing'},
+ {n:18,poly:[[5.93,-8.05],[6.21,-8.05],[6.21,-7.05],[5.93,-7.05]],axis:'east'},
+ {n:19,poly:[[6.21,-8.05],[6.49,-8.05],[6.49,-7.05],[6.21,-7.05]],axis:'east'},
+ {n:20,poly:[[6.49,-8.15],[7.49,-8.15],[7.49,-7.05],[6.49,-7.05]],axis:'landing'}
+];
+function stairElevation(n){return n*.175}
+function validateStairPlan(){const area=p=>Math.abs(p.reduce((a,q,i)=>{let r=p[(i+1)%p.length];return a+q[0]*r[1]-r[0]*q[1]},0))/2;
+ return {count:stairPlan.length,rise:stairElevation(20),landing10:stairElevation(10),landing17:stairElevation(17),riser:.175,going:.28,width:1,clearBetweenRuns:.60,areas:stairPlan.map(s=>area(s.poly))}
+}
+
 async function attachSite(T,sc){
  const [{GLTFLoader},{mergeGeometries}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/BufferGeometryUtils.js')]);
  const parts=await Promise.all(Array.from({length:13},(_,i)=>fetch('../model/part-'+String(i).padStart(2,'0')+'.bin').then(r=>{if(!r.ok)throw Error('V10 model part '+i+' HTTP '+r.status);return r.arrayBuffer()})));
@@ -921,11 +942,22 @@ async function attachSite(T,sc){
  const originals=[];gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isMesh)originals.push(o)});
  const origName=o=>{const a=gltf.parser.associations.get(o);return (a?.nodes!==undefined?gltf.parser.json.nodes[a.nodes]?.name:null)||(a?.meshes!==undefined?gltf.parser.json.meshes[a.meshes]?.name:null)||o.name.replace(/_/g,' ')};
  function subset(geo,keep){const g=geo.index?geo.toNonIndexed():geo.clone(),p=g.attributes.position,ids=[];for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;if(keep(x,y,z))ids.push(i,i+1,i+2)}if(!ids.length){g.dispose();return null}const out=new T.BufferGeometry();for(const [key,a] of Object.entries(g.attributes)){const v=new Float32Array(ids.length*a.itemSize);for(let i=0;i<ids.length;i++)for(let j=0;j<a.itemSize;j++)v[i*a.itemSize+j]=a.getComponent(ids[i],j);out.setAttribute(key,new T.BufferAttribute(v,a.itemSize))}g.dispose();return out}
+ function cutStairSlab(geo){
+  const g=geo.index?geo.toNonIndexed():geo.clone(),attrs=Object.entries(g.attributes),p=g.attributes.position,values=Object.fromEntries(attrs.map(([k])=>[k,[]]));
+  const rect=[3.30-10.65,6.49-10.65,4.32-9.41,8.08-9.41];
+  function vertex(i){return Object.fromEntries(attrs.map(([k,a])=>[k,Array.from({length:a.itemSize},(_,j)=>a.getComponent(i,j))]))}
+  function interp(a,b,t){return Object.fromEntries(attrs.map(([k])=>[k,a[k].map((x,j)=>x+(b[k][j]-x)*t)]))}
+  function clip(poly,axis,limit,greater){let out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],u=a.position[axis]-limit,v=b.position[axis]-limit,inside=greater?u>=-1e-8:u<=1e-8,next=greater?v>=-1e-8:v<=1e-8;if(inside)out.push(a);if(inside!==next)out.push(interp(a,b,u/(u-v)))}return out}
+  function emit(poly){for(let i=1;i<poly.length-1;i++)for(const v of [poly[0],poly[i],poly[i+1]])for(const [k] of attrs)values[k].push(...v[k])}
+  for(let i=0;i<p.count;i+=3){const v=[vertex(i),vertex(i+1),vertex(i+2)];if(!v.every(q=>Math.abs(q.position[1]-3.5)<.012)){emit(v);continue}let remain=v;for(const [axis,limit,greater] of [[0,rect[0],true],[0,rect[1],false],[2,rect[2],true],[2,rect[3],false]]){emit(clip(remain,axis,limit,!greater));remain=clip(remain,axis,limit,greater);if(remain.length<3)break}}
+  const out=new T.BufferGeometry();for(const [k,a] of attrs)out.setAttribute(k,new T.Float32BufferAttribute(values[k],a.itemSize));g.dispose();return out
+ }
  for(const o of originals){
   const name=origName(o);
   if(/^V5 |^010 Main rear terrace|^011 Outdoor kitchen|^022 High east|^023 Low east|^018 South living|^Living facade attached|^Living room slider|^Kitchen front window|^V4 (table|sofa|lounge)/i.test(name)||/fire circle|fire stones|fire chair/i.test(name))continue;
   let geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);geo.applyMatrix4(sourceM);
   if(/^012 Ground-floor envelope/i.test(name)){const clipped=subset(geo,(x,y,z)=>x<.24||z>5.4||y>=3.06);geo.dispose();if(!clipped)continue;geo=clipped}
+  if(/^01[23] /i.test(name)){const clipped=cutStairSlab(geo);geo.dispose();geo=clipped}
   if(/^Front stone wrap/i.test(name))geo.translate(0,0,.8);
   if(/^099 Lawn|grass blades inside/i.test(name))geo.translate(0,.17,0);
   if(!geo.attributes.normal)geo.computeVertexNormals();
@@ -949,14 +981,47 @@ async function attachSite(T,sc){
  for(const {mat,geos} of buckets.values()){const list=geos.map(g=>g.index?g.toNonIndexed():g);let merged;try{merged=mergeGeometries(list,false)}catch(_){}if(merged){const m=new T.Mesh(merged,mat);m.castShadow=true;m.receiveShadow=true;group.add(m);for(const g of new Set([...list,...geos]))g.dispose()}else for(const g of geos){const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;group.add(m)}}
  function box(name,x,y,z,w,h,d,mat,floor=false){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);m.castShadow=!floor;m.receiveShadow=true;group.add(m);if(floor)floors.push(m);if(/Bed proxy|Vanity|Wardrobe proxy/.test(name))furnitureBounds.push({x,z,w,d,y,h});return m}
  function floor(name,x1,y1,x2,y2,h,mat){const a=sitePoint(x1,y1,h),b=sitePoint(x2,y2,h);box(name,(a[0]+b[0])/2,h-.06,(a[2]+b[2])/2,Math.abs(b[0]-a[0]),.12,Math.abs(b[2]-a[2]),mat,true)}
- floor('Ground wing floor',3.18,-4.25,10.60,-19.77,0,oak);floor('Master bath floor',4.51,-19.78,8.08,-21.56,0,tile);
- for(const a of [['Upper north bedroom',3.18,-8.15,6.67,-11.75,oak],['Upper bath',3.18,-11.75,6.67,-13.75,tile],['Upper south bedroom',3.18,-13.75,6.67,-17.35,oak],['Upper hall',6.67,-8.15,7.02,-15.10,oak],['Upper central room',7.02,-9.15,10.78,-14.9,oak],['Stair landing',5,-6.85,6.67,-8.15,oak]])floor(...a.slice(0,5),3.5,a[5]);
+ floor('Ground stairwell floor',3.33,-4.35,5.93,-8.27,0,oak);floor('Ground entrance hall floor',5.93,-5.48,8.08,-8.27,0,oak);floor('Ground foyer floor',8.08,-7.67,10.60,-8.27,0,oak);floor('Ground wing floor',3.18,-8.27,10.60,-19.77,0,oak);floor('Master bath floor',4.51,-19.78,8.08,-21.56,0,tile);
+ for(const a of [['Upper north bedroom',3.18,-8.15,6.67,-11.75,oak],['Upper bath',3.18,-11.75,6.67,-13.75,tile],['Upper south bedroom',3.18,-13.75,6.67,-17.35,oak],['Upper hall',6.67,-8.15,7.02,-15.10,oak],['Upper central room',7.02,-9.15,10.78,-14.9,oak]])floor(...a.slice(0,5),3.5,a[5]);
  for(const [h,x1,y1,x2,y2,g1,g2] of roomWalls){const horizontal=y1===y2,lo=horizontal?Math.min(x1,x2):Math.min(y1,y2),hi=horizontal?Math.max(x1,x2):Math.max(y1,y2),height=h===0?3.05:2.85;
   for(const [l,r,hh,base] of g1===null?[[lo,hi,height,h]]:[[lo,g1,height,h],[g2,hi,height,h],[g1,g2,height-2.1,h+2.1]]){if(r-l<.01)continue;const c=horizontal?sitePoint((l+r)/2,y1,base):sitePoint(x1,(l+r)/2,base);box('Plan-traced partition',c[0],base+hh/2,c[2],horizontal?r-l:.12,hh,horizontal?.12:r-l,paint);if(base===h)walls.push({horizontal,pos:horizontal?c[2]:c[0],lo:horizontal?c[0]-(r-l)/2:c[2]-(r-l)/2,hi:horizontal?c[0]+(r-l)/2:c[2]+(r-l)/2,h})}
  }
- // Stair proportions from the prior stair specification: 20 x 175 mm, 280 mm treads.
- for(let i=0;i<20;i++){const second=i>=10,n=second?i-10:i,p=sitePoint(second?4.45:3.43,second?-6.96+n*.28:-4.20-n*.28,(i+1)*.175);box('Oak stair tread '+(i+1),p[0],p[1]-.025,p[2],1,.05,.28,oak,true)}
- const land=sitePoint(3.94,-7.13,1.75);box('Mid-landing',land[0],1.70,land[2],2.05,.1,.66,oak,true);
+ // As-built photo finish: warm-white painted steel plates/stringers and 40 mm oak.
+ const stairSteel=material(0xeeeae0,.48),stairOak=material(0xc4a47d,.59);
+ const stairTex=new T.CanvasTexture(materialMap(3,true));stairTex.colorSpace=T.SRGBColorSpace;stairTex.wrapS=stairTex.wrapT=T.RepeatWrapping;stairTex.repeat.set(.85,.85);stairOak.map=stairTex;
+ function tread(s,mat,thick,offset=0,shrink=false){
+  const pts=s.poly,shape=new T.Shape();pts.forEach((p,i)=>i?shape.lineTo(...p):shape.moveTo(...p));shape.closePath();
+  const g=new T.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false});g.translate(0,0,stairElevation(s.n)-thick-offset);g.applyMatrix4(sourceM);
+  const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*.6,a.getY(i)*.6);
+  const m=new T.Mesh(g,mat);m.name='Stair '+s.n+' '+(mat===stairOak?'oak surface':'steel support');m.castShadow=true;m.receiveShadow=true;group.add(m);if(mat===stairOak)floors.push(m);return m
+ }
+ for(const st of stairPlan){
+  tread(st,stairOak,.04);
+  // Rectangular steel treads are 180 mm deep; the wooden tread covers the 280 mm going.
+  if(st.axis==='landing'||st.axis==='turn'){tread(st,stairSteel,.012,.04);continue}
+  const p=st.poly.map(q=>q.slice()),axis=st.axis==='east'?0:1,min=Math.min(...p.map(q=>q[axis])),max=Math.max(...p.map(q=>q[axis])),mid=(min+max)/2;for(const q of p)q[axis]=mid+(q[axis]-mid)*(.18/.28);
+  tread({...st,poly:p},stairSteel,.009,.04)
+ }
+ function beam(a,b,width,height,mat,name){const p=new T.Vector3(...sitePoint(...a)),q=new T.Vector3(...sitePoint(...b)),d=q.clone().sub(p),m=new T.Mesh(new T.BoxGeometry(width,height,d.length()),mat);m.name=name;m.position.copy(p.add(q).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),d.normalize());m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+ // Both sides of each run, straight stringers following the pitch; no floating wooden slabs.
+ const flights=[
+  {a:[3.33,-6.75,.10],b:[3.33,-5.35,.975],a2:[4.33,-6.75,.10],b2:[4.33,-5.35,.975]},
+  {a:[4.33,-4.35,1.15],b:[4.89,-4.35,1.50],a2:[4.33,-5.35,1.15],b2:[4.89,-5.35,1.50]},
+  {a:[4.93,-5.35,1.67],b:[4.93,-7.03,2.72],a2:[5.93,-5.35,1.67],b2:[5.93,-7.03,2.72]},
+  {a:[5.93,-7.05,2.90],b:[6.49,-7.05,3.25],a2:[5.93,-8.05,2.90],b2:[6.49,-8.05,3.25]}];
+ for(const f of flights){beam(f.a,f.b,.025,.21,stairSteel,'Steel stair stringer');beam(f.a2,f.b2,.025,.21,stairSteel,'Steel stair stringer')}
+ for(const [x,y,x2,y2,h] of [[3.33,-4.35,4.33,-4.35,1.15],[3.33,-5.35,3.33,-4.35,.97],[4.89,-4.35,5.93,-4.35,1.67],[5.93,-4.35,5.93,-5.35,1.67],[4.93,-7.03,4.93,-8.05,2.90],[4.93,-8.05,5.93,-8.05,2.90]])beam([x,y,h],[x2,y2,h],.025,.19,stairSteel,'Landing steel edge');
+ function guard(x,y,x2,y2,h1,h2){const n=Math.ceil(Math.hypot(x2-x,y2-y)/.115);for(let i=0;i<=n;i++){const t=i/n,p=sitePoint(x+(x2-x)*t,y+(y2-y)*t,h1+(h2-h1)*t);box('White steel baluster',p[0],p[1]+.48,p[2],.018,.96,.018,stairSteel)}beam([x,y,h1+.97],[x2,y2,h2+.97],.035,.035,stairSteel,'White rectangular handrail')}
+ guard(4.31,-6.75,4.31,-5.35,.175,1.05);guard(4.33,-5.35,4.89,-5.35,1.225,1.575);guard(4.89,-5.35,4.93,-5.35,1.75,1.75);guard(4.93,-5.35,4.93,-7.03,1.925,2.975);guard(4.93,-7.03,4.93,-8.05,2.975,2.975);guard(4.93,-8.05,5.93,-8.05,2.975,2.975);guard(5.93,-8.05,6.49,-8.05,3.15,3.5);
+ // Protect the upper edge of the double-height opening. Clear upper floor access on the east.
+ guard(3.33,-8.08,4.90,-8.08,3.5,3.5);
+ // The entry niche is a real empty 50 cm deep × 115 cm wide recess on A-01.
+ // Placement is traced from the entrance door, not guessed furniture.
+ function nicheWall(x,y,w,d){const p=sitePoint(x,y,0);box('Entrance niche reveal',p[0],1.525,p[2],w,3.05,d,paint);box('Entrance niche white skirting',p[0]+(w<d?w/2+.012:0),.035,p[2],w<d?.024:w,.07,w<d?d:.022,white)}
+ nicheWall(7.90,-8.23,.15,1.30);nicheWall(8.19,-7.655,.57,.12);nicheWall(8.19,-8.925,.57,.12);
+ floor('Entrance niche parquet',7.975,-7.715,8.475,-8.865,0,oak);
+ const np=sitePoint(7.99,-8.26,.32);box('Niche outlet',np[0],np[1],np[2],.018,.07,.12,white);
+ // Matching white wall plate and soffit, leave niche empty as in construction photo.
  function bed(x,y,h,w,l){const p=sitePoint(x,y,h);box('Bed proxy',p[0],h+.21,p[2],w,.35,l,oak);box('Mattress',p[0],h+.45,p[2],w-.06,.16,l-.04,white);box('Headboard',p[0],h+.63,p[2]-l/2,w,.8,.07,oak)}
  bed(4.75,-10.3,0,1,2);bed(5.15,-17.75,0,1.6,2);bed(4.75,-9.85,3.5,1,2);bed(4.75,-15.65,3.5,1,2);
  // Simplified fixtures based on room use; final dimensions and products are not yet established.
@@ -966,9 +1031,6 @@ async function attachSite(T,sc){
  const sx=x,sy=y-1;fixtureBox('Shower base proxy',sx,sy,h,.85,.035,.85,tile);const gmat=new T.MeshPhysicalMaterial({color:0xe4f0ef,transparent:true,opacity:.16,roughness:.1,depthWrite:false,side:T.DoubleSide});const shower=fixtureBox('Shower glass proxy',sx+.43,sy,h,.012,1.85,.78,gmat);glass.push(shower)}
  bath(3.7,-12.65,0);bath(5.1,-20.05,0);bath(3.7,-12.05,3.5);
  for(const [x,y,h] of [[6.2,-9.2,0],[6.2,-18.8,0],[6.2,-9.1,3.5],[6.2,-16.5,3.5]])fixtureBox('Wardrobe proxy',x,y,h,.56,2.35,1.1,oak);
- for(let i=0;i<20;i++){const second=i>=10,n=second?i-10:i,p=sitePoint(second?4.95:2.93,second?-6.96+n*.28:-4.20-n*.28,(i+1)*.175);box('Stair baluster',p[0],p[1]+.48,p[2],.025,.96,.025,frame)}
- for(const [x,y,h,dy] of [[2.93,-4.20,.175,-2.52],[4.95,-6.96,1.925,2.52]]){const a=sitePoint(x,y,h+.98),b=sitePoint(x,y+dy,h+9*.175+.98),d=new T.Vector3(...b).sub(new T.Vector3(...a));const rail=new T.Mesh(new T.CylinderGeometry(.024,.024,d.length(),12),oak);rail.position.copy(new T.Vector3(...a).add(new T.Vector3(...b)).multiplyScalar(.5));rail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());group.add(rail)}
-
  for(const [x,y,h] of [[9.3,-7.2,2.6],[3.7,-11,1.2],[4.2,-20.6,2.5],[4.8,-10.1,2.6],[5.1,-17.7,2.6],[4.8,-9.8,6.1],[4.8,-15.5,6.1]]){const l=new T.PointLight(0xffd7ac,0,5,2);l.position.set(...sitePoint(x,y,h));group.add(l);lights.push(l)}
  for(const d of tracedDoors){const {key,h,horizontal,p,width}=d,pivot=new T.Group();pivot.position.set(p[0]-(horizontal?width/2:0),h,p[2]-(horizontal?0:width/2));group.add(pivot);const leaf=new T.Mesh(new T.BoxGeometry(horizontal?width-.025:.035,2.07,horizontal?.035:width-.025),white);leaf.position.set(horizontal?width/2:0,1.04,horizontal?0:width/2);leaf.castShadow=true;pivot.add(leaf);const handle=new T.Mesh(new T.BoxGeometry(.09,.022,.06),frame);handle.position.set(horizontal?width-.12:.03,1.04,horizontal?.035:width-.12);pivot.add(handle);const angle=horizontal?-Math.PI/2:Math.PI/2;pivot.rotation.y=angle;moving.push({key,obj:pivot,base:pivot.position.clone(),angle,v:1})}
  const ray=new T.Raycaster(),collisionRay=new T.Raycaster(),down=new T.Vector3(0,-1,0);group.updateMatrixWorld(true);
@@ -1165,7 +1227,7 @@ $('labBench').onclick=async()=>{
  catch(e){status('Benchmark failed · '+e.message)}
  finally{setView(current);eyePreset=oldEye;atPreset=oldAt;interiorView=oldInterior;yaw=oldYaw;pitch=oldPitch;dist=oldDist;target=oldTarget;hideHero();render();labBusy=false;$('labBench').disabled=false;$('labEngine').disabled=false;$('labRes').disabled=false}
 };
-let startupEngine=null;window.houseStudio={getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
+let startupEngine=null;window.houseStudio={stairAudit:validateStairPlan,getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
 
 
 /* UI composition: move the original controls rather than cloning or rebinding them. */
@@ -1231,8 +1293,8 @@ function mountStudio(){
  const actions=el('div','studio-top-actions',top);move(actions,'labSave');$('labSave').textContent='Snapshot';$('labSave').classList.add('studio-primary');$('labSave').title='Save current live renderer frame as PNG (plan: SVG)';
  const workspace=el('main','studio-workspace inspector-closed',app),nav=el('nav','studio-nav',workspace);nav.id='studioNav';nav.setAttribute('aria-label','Saved camera views');el('div','studio-nav-heading',nav,'Saved views');
  const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>setWalkPlace(name,p,at,h));b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
- const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.3,-6.9),sitePoint(9.3,-8.5,1.3)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.1,-20.6),sitePoint(4.6,-20.6,1.3)]])addPlace(interior,name,p,at);
- const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
+ const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.15,-8.20),sitePoint(8.15,-8.23,1.3)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.1,-20.6),sitePoint(4.6,-20.6,1.3)]])addPlace(interior,name,p,at);
+ const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(7.10,-7.65),sitePoint(5.2,-6.5,2.7),3.5);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
  const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[2.7,1.4,5.2],0],['Outdoor kitchen',[1.7,0,12.5],[4.8,1.1,12.5],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(9,-4,.8),-.75],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
  const overview=el('div','studio-nav-group',nav);el('h2','',overview,'Overview');['whole','siteTop','siteSide'].forEach(k=>viewButton(overview,k));const more=el('details','studio-nav-group studio-details',nav);el('summary','',more,'Detail views');['living','wide','kitchen','dining','niche','tv','glass','porch','outKitchen','garden','detail','sofaDetail','chairDetail'].forEach(k=>viewButton(more,k));
  const stage=el('section','studio-stage',workspace);stage.setAttribute('aria-label','House viewport');move(stage,'viewport');
