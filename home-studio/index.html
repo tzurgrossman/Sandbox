@@ -873,7 +873,7 @@ async function saveHero(){let h=activeHero;if(!h)return;try{let r=await fetch(h.
 const sitePoint=(x,y,h=0)=>[x-10.65,h,-y-9.41];
 let siteRuntime=null,siteReady=false,siteRevision=0,siteLoadError='',walkFloorLevel=0;
 const openingStates={terrace:true,kitchen:false,kitchenRight:false,entry:false,service:false,master:false,upper:false};
-const openingTitles={terrace:'Terrace slider',kitchen:'Kitchen · left central sash (provisional)',kitchenRight:'Kitchen · right central sash (provisional)',entry:'Entrance door · provisional swing',service:'Service door · provisional swing',master:'Master slider · provisional',upper:'Upper balcony slider · provisional'};
+const openingTitles={terrace:'Terrace slider',kitchen:'Kitchen · left central sash (provisional)',kitchenRight:'Kitchen · right central sash (provisional)',entry:'Entrance door · provisional swing',service:'Kids bathroom · glazed back door',master:'Master slider · provisional',upper:'Upper balcony slider · provisional'};
 const openingPositions={terrace:[4.02,1.2,5.15],kitchen:[2.52,1.78,-3.6],kitchenRight:[3.215,1.78,-3.6],entry:sitePoint(9.3,-7.66,1.1),service:sitePoint(3.18,-13.69,1.1),master:sitePoint(9.30,-19.70,1.1),upper:sitePoint(8.64,-14.93,4.5)};
 const localOpenings=new Set(['terrace','kitchen','kitchenRight']);const loadedOpenings=new Set(localOpenings);
 const siteWindowSpecs=[['westBed','West bedroom window',3.18,-9.04,1.58],['westLower','West lower room window',3.18,-17.83,1.6],['upperWestNorth','Upper west bedroom',3.18,-9.01,5.0],['upperWestSouth','Upper west bedroom south',3.18,-15.015,5.0],['upperFront','Upper front balcony window',8.94,-8.94,5.05]];
@@ -1039,7 +1039,7 @@ async function attachSite(T,sc,exteriorPalette){
  const bytes=new Uint8Array(parts.reduce((n,p)=>n+p.byteLength,0));let offset=0;for(const p of parts){bytes.set(new Uint8Array(p),offset);offset+=p.byteLength}if(bytes.length!==18004892)throw Error('V10 byte count mismatch');
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer,'../model/');
  const group=new T.Group();group.name='V10 site and plan-derived rooms';sc.add(group);
- const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0,neighborBranches:0,neighborLeaves:0,neighborRoof:0};const siteTextures=[];
+ const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0,neighborBranches:0,neighborLeaves:0,neighborRoof:0,kidsTub:0,kidsLaundry:0,kidsTilePanels:0,kidsPrivacyPanes:0};const siteTextures=[];
  const sourceM=new T.Matrix4().makeRotationX(-Math.PI/2);sourceM.setPosition(-10.65,0,-9.41);
  const material=(c,r=.82)=>new T.MeshStandardMaterial({color:c,roughness:r,side:T.DoubleSide});
  const paint=material(0xe7e3da),oak=material(0xc1a580,.65),tile=material(0xd4c8b6),white=material(0xf2f0e9),frame=material(0x604b3a,.42);
@@ -1049,6 +1049,13 @@ async function attachSite(T,sc,exteriorPalette){
  const parquetTex=new T.CanvasTexture(parquetCanvas);parquetTex.wrapS=parquetTex.wrapT=T.RepeatWrapping;parquetTex.colorSpace=T.SRGBColorSpace;parquetTex.anisotropy=8;parquet.map=parquetTex;
  const woodTex=new T.CanvasTexture(materialMap(3,true));woodTex.wrapS=woodTex.wrapT=T.RepeatWrapping;woodTex.colorSpace=T.SRGBColorSpace;woodTex.anisotropy=8;oak.map=woodTex;
  siteTextures.push(parquetTex,woodTex);
+ // Round 02: photo-observed vertically reeded privacy glass. Geometry remains at V10 apertures.
+ const reedCan=document.createElement('canvas');reedCan.width=1024;reedCan.height=256;const rc=reedCan.getContext('2d');const rg=rc.createLinearGradient(0,0,0,256);rg.addColorStop(0,'#d9e5c6');rg.addColorStop(.55,'#c7d5bd');rg.addColorStop(.78,'#e8e9df');rg.addColorStop(1,'#dadfd8');rc.fillStyle=rg;rc.fillRect(0,0,1024,256);
+ for(let i=0;i<1024;i+=12){const g=rc.createLinearGradient(i,0,i+12,0);g.addColorStop(0,'rgba(45,54,43,.21)');g.addColorStop(.34,'rgba(255,255,255,.55)');g.addColorStop(.65,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(50,59,48,.20)');rc.fillStyle=g;rc.fillRect(i,0,12,256)}
+ const reedTex=new T.CanvasTexture(reedCan);reedTex.colorSpace=T.SRGBColorSpace;reedTex.anisotropy=8;siteTextures.push(reedTex);
+ const reedGlass=new T.MeshPhysicalMaterial({color:0xffffff,map:reedTex,roughness:.35,metalness:0,transparent:true,opacity:.88,depthWrite:false,side:T.DoubleSide,clearcoat:.35,emissive:0xcbd7c0,emissiveIntensity:.15});
+ const kidsFrame=material(0x493428,.46);
+
  const micro=(m,kind,strength)=>{const t=new T.CanvasTexture(materialMap(kind,true));t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=8;m.bumpMap=t;m.bumpScale=strength;siteTextures.push(t);return m};
  micro(paint,0,.0008);micro(parquet,1,.0017);micro(oak,3,.002);
  const linen=micro(new T.MeshPhysicalMaterial({color:0xe6dfd3,roughness:.93,sheen:.7,sheenColor:0xbcb3a5}),2,.0012),pillowMat=micro(new T.MeshPhysicalMaterial({color:0xf1eee5,roughness:.93,sheen:.55}),2,.001),throwMat=micro(new T.MeshPhysicalMaterial({color:0xaea48f,roughness:.97,sheen:.65}),6,.0015);
@@ -1088,13 +1095,23 @@ async function attachSite(T,sc,exteriorPalette){
   const glazed=/glazing/i.test(name),leaf=/opaque leaf/i.test(name);
   if(glazed)mat=new T.MeshPhysicalMaterial({color:0xd5e3e5,transparent:true,opacity:.18,roughness:.12,metalness:0,depthWrite:false,clearcoat:.65,side:T.DoubleSide});
   if(/^Entrance rail/i.test(name)||leaf&&/White entrance/i.test(name))mat=white;
+  if(/^Service (door|window) \/ frame/i.test(name))mat=kidsFrame;
+  if(/^Service window \/ glazing/i.test(name)){mat=reedGlass;geo.computeBoundingBox();const bb=geo.boundingBox,p=geo.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(p.getZ(i)-bb.min.z)/(bb.max.z-bb.min.z);uv[i*2+1]=(p.getY(i)-bb.min.y)/(bb.max.y-bb.min.y);}geo.setAttribute('uv',new T.BufferAttribute(uv,2));detailCounts.kidsPrivacyPanes++;}
+
   const windowSpec=siteWindowSpecs.find(w=>name.startsWith(w[1]+' /'));const key=/White entrance door/i.test(name)&&leaf?'entry':/Service door/i.test(name)&&leaf?'service':/Bedroom slider/i.test(name)&&glazed?'master':/Upper rear balcony slider/i.test(name)&&glazed?'upper':windowSpec&&glazed?windowSpec[0]:null;if(windowSpec&&/mullion/i.test(name)||/^(Bedroom slider|Upper rear balcony slider) \/ mullion/i.test(name)){geo.dispose();continue}
   const ground=/^(00[1346789]|01[01]|02[89]|03[01]|098|099) |^street slope|^ramp |^front play gravel|^grade_/i.test(name);
   if(key||glazed||ground||/^01[23] /i.test(name)){
    const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.castShadow=!glazed;mesh.receiveShadow=!glazed;group.add(mesh);if(ground)floors.push(mesh);if(kind==='road')streetMesh=mesh;if(glazed)glass.push(mesh);if(/^01[23] /i.test(name))boundaryMeshes.push(mesh);
    if(key){geo.computeBoundingBox();const b=geo.boundingBox;
     if(key==='entry'||key==='service'){
-     const pivot=new T.Group();pivot.position.copy(b.min);geo.translate(-b.min.x,-b.min.y,-b.min.z);group.add(pivot);pivot.add(mesh);const width=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),alongX=b.max.x-b.min.x>b.max.z-b.min.z;
+     const pivot=new T.Group();pivot.position.copy(b.min);geo.translate(-b.min.x,-b.min.y,-b.min.z);group.add(pivot);const width=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),alongX=b.max.x-b.min.x>b.max.z-b.min.z;
+     if(key==='service'){
+      group.remove(mesh);geo.dispose();const height=b.max.y-b.min.y,rail=.038;
+      function leafPart(label,along,y,w,h,depth,mat){const m=new T.Mesh(new T.BoxGeometry(alongX?w:depth,h,alongX?depth:w),mat);m.name=label;m.position.set(alongX?along:.01,y,alongX?.01:along);m.castShadow=mat!==reedGlass;m.receiveShadow=true;pivot.add(m);if(mat===reedGlass){const p=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(alongX?p.getX(i):p.getZ(i))/w+.5,p.getY(i)/h+.5);uv.needsUpdate=true;glass.push(m);detailCounts.kidsPrivacyPanes++;}return m;}
+      for(const side of [rail/2,width-rail/2])leafPart('Brown glazed service door stile',side,height/2,rail,height,.045,kidsFrame);
+      for(const y of [rail/2,height*.40,height*.54,height-rail/2])leafPart('Brown glazed service door rail',width/2,y,width,rail,.045,kidsFrame);
+      for(const [a,b] of [[rail,height*.40-rail/2],[height*.40+rail/2,height*.54-rail/2],[height*.54+rail/2,height-rail]])leafPart('Reeded privacy glass door panel',width/2,(a+b)/2,width-2*rail,b-a,.018,reedGlass);
+     }else pivot.add(mesh);
      const handle=new T.Mesh(new T.BoxGeometry(alongX?.12:.035,.026,alongX?.035:.12),frame);handle.position.set(alongX?width-.14:.035,1.0,alongX?.035:width-.14);pivot.add(handle);const lock=new T.Mesh(new T.BoxGeometry(.035,.14,.015),frame);lock.position.copy(handle.position);lock.position.y-=.04;pivot.add(lock);
      moving.push({key,obj:pivot,base:pivot.position.clone(),angle:key==='entry'?-Math.PI/2:Math.PI/2,v:0});loadedOpenings.add(key)
     }else{
@@ -1228,7 +1245,108 @@ async function attachSite(T,sc,exteriorPalette){
   rounded('Shower mixer',X-.39,Y+.98,Z-.27,.03,.09,.15,chrome,.009);detailCounts.showers++;
  }
  function bath(x,y,h){const p=sitePoint(x,y,h),X=p[0],Z=p[2];vanity(X,h,Z);const q=sitePoint(x+.75,y-.55,h);toilet(q[0],h,q[2]);const fp=sitePoint(x+.75,y-.33,h);rounded('Dual flush plate',fp[0],h+1.04,fp[2],.23,.15,.02,chrome,.006);const sp=sitePoint(x,y-1,h);shower(sp[0],h,sp[2]);}
- bath(3.7,-12.65,0);bath(5.1,-20.05,0);bath(3.7,-12.05,3.5);
+ bath(5.1,-20.05,0);bath(3.7,-12.05,3.5);
+ // Kids bathroom, round 02. Photo-confirmed finishes and relative fixture placement.
+ // Exact product dimensions and laundry niche depth are indicative; do not alter surveyed openings.
+ const terrazzoCan=document.createElement('canvas');terrazzoCan.width=terrazzoCan.height=2048;const kz=terrazzoCan.getContext('2d');kz.fillStyle='#b9b3a8';kz.fillRect(0,0,2048,2048);
+ let ks=7281;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)|0;return(ks>>>0)/4294967296};
+ for(let i=0;i<155000;i++){const x=kr()*2048,z=kr()*2048,s=.65+Math.pow(kr(),3)*5.2,v=kr();kz.fillStyle=v<.16?'#77746e':v<.32?'#918d83':v<.52?'#d9d5cb':v<.74?'#c8c1b4':'#a7a297';kz.beginPath();kz.moveTo(x-s,z);kz.lineTo(x,z-s*.7);kz.lineTo(x+s*.8,z-s*.15);kz.lineTo(x+s*.4,z+s*.75);kz.lineTo(x-s*.5,z+s*.4);kz.fill()}
+ kz.strokeStyle='#d4cfc4';kz.lineWidth=3;kz.strokeRect(1.5,1.5,2045,2045);
+ const texK=(can,srgb=true)=>{const t=new T.CanvasTexture(can);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=8;siteTextures.push(t);return t};
+ const terrazzoMat=new T.MeshStandardMaterial({color:0xffffff,map:texK(terrazzoCan),roughness:.72,side:T.DoubleSide});
+ terrazzoMat.bumpMap=texK(terrazzoCan,false);terrazzoMat.bumpScale=.00055;
+ const pinkCan=document.createElement('canvas');pinkCan.width=512;pinkCan.height=1536;const pk=pinkCan.getContext('2d');pk.fillStyle='#d9d3ca';pk.fillRect(0,0,512,1536);pk.fillStyle='#c69f99';pk.fillRect(4,4,504,1528);const pg=pk.createLinearGradient(4,4,508,4);pg.addColorStop(0,'rgba(255,255,255,.14)');pg.addColorStop(.15,'rgba(255,255,255,.01)');pg.addColorStop(.90,'rgba(0,0,0,.02)');pg.addColorStop(1,'rgba(67,41,35,.12)');pk.fillStyle=pg;pk.fillRect(4,4,504,1528);
+ const pinkMat=new T.MeshPhysicalMaterial({color:0xffffff,map:texK(pinkCan),roughness:.22,clearcoat:.68,clearcoatRoughness:.18,side:T.DoubleSide});pinkMat.bumpMap=texK(pinkCan,false);pinkMat.bumpScale=.001;
+ const brushed=new T.MeshStandardMaterial({color:0xb1a99a,metalness:.9,roughness:.31});
+ const counterMat=micro(material(0xe8e2d4,.45),8,.0005),vanityOak=micro(material(0xb99569,.51),3,.0014);vanityOak.map=woodTex;
+ const kx0=3.23,kx1=6.60,ky0=-12.32,ky1=-15.33,kh=3.04;
+ const kp=(x,y,h=0)=>sitePoint(x,y,h);
+ function kidsBox(name,x,y,h,w,hh,d,mat,r=0){const p=kp(x,y,h);return r?rounded(name,p[0],p[1],p[2],w,hh,d,mat,r):box(name,p[0],p[1],p[2],w,hh,d,mat)}
+ function kidsUV(m,sx,sy){const p=m.geometry.attributes.position,n=m.geometry.attributes.normal,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i)+m.position.x,y=p.getY(i)+m.position.y,z=p.getZ(i)+m.position.z,ny=Math.abs(n.getY(i)),nx=Math.abs(n.getX(i));uv.setXY(i,(ny>.55?x:nx>.55?z:x)/sx,(ny>.55?z:y)/sy)}uv.needsUpdate=true;}
+ function kpanel(name,x,y,base,w,d,h,mat){const m=kidsBox(name,x,y,base+h/2,w,h,d,mat);kidsUV(m,mat===pinkMat?.10:.60,mat===pinkMat?.30:.60);detailCounts.kidsTilePanels++;return m}
+ const kfloor=floor('Kids bathroom terrazzo floor',kx0,ky0,kx1,ky1,.008,terrazzoMat);kidsUV(kfloor,.60,.60);
+ // North and south walls: pink stacked vertical accent behind bath, terrazzo elsewhere.
+ kpanel('Kids bathroom pink vertical glazed accent', (kx0+kx1)/2,ky1+.012,0,kx1-kx0,.018,kh,pinkMat);
+ kpanel('Kids bathroom north terrazzo wall',(kx0+kx1)/2,ky0-.012,0,kx1-kx0,.018,kh,terrazzoMat);
+ // East partition: preserve plan's white front door opening y=-14.40..-13.60.
+ for(const [a,b] of [[ky1,-14.40],[-13.60,ky0]])kpanel('Kids bathroom east terrazzo',kx1-.006,(a+b)/2,0,.018,b-a,kh,terrazzoMat);
+ kpanel('Kids bathroom east door header',kx1-.006,-14.0,2.10,.018,.80,kh-2.10,terrazzoMat);
+ // West facade liners, cut to existing GLB service window and service door limits.
+ for(const [a,b] of [[ky1,-15.116],[-14.506,-14.07],[-13.314,ky0]])kpanel('Kids bathroom west terrazzo',kx0+.002,(a+b)/2,0,.018,b-a,kh,terrazzoMat);
+ kpanel('Kids bathroom window sill wall',kx0+.002,-14.811,0,.018,.61,1.30,terrazzoMat);
+ kpanel('Kids bathroom window head wall',kx0+.002,-14.811,2.10,.018,.61,kh-2.10,terrazzoMat);
+ kpanel('Kids bathroom back door header',kx0+.002,-13.692,2.10,.018,.756,kh-2.10,terrazzoMat);
+ kidsBox('Kids bathroom white ceiling',(kx0+kx1)/2,(ky0+ky1)/2,kh+.018,kx1-kx0,.036,ky0-ky1,white);
+ // Bathtub along pink wall, integrated terrazzo apron and white hollow acrylic shell.
+ const tx=4.15,ty=-14.91,tw=1.70,td=.74,th=.55;
+ const apron=kidsBox('Kids bathtub terrazzo apron',tx,ty,th/2,tw,th,td,terrazzoMat);kidsUV(apron,.60,.60);
+ // Remove the opaque top of the apron: build the cladding as four walls, not a solid block.
+ group.remove(apron);apron.geometry.dispose();
+ for(const dx of [-1,1]){const m=kidsBox('Kids bathtub end cladding',tx+dx*(tw/2-.035),ty,th/2,.07,th,td,terrazzoMat);kidsUV(m,.60,.60);}
+ for(const dz of [-1,1]){const m=kidsBox('Kids bathtub long cladding',tx,ty+dz*(td/2-.035),th/2,tw-.14,th,.07,terrazzoMat);kidsUV(m,.60,.60);}
+ // Watertight-looking rounded rectangle loft, with sloping inner walls and a real recessed basin.
+ function ringPoints(w,d,r){const pts=[];for(let k=0;k<4;k++){const a=k*Math.PI/2,cx=(k===0||k===3?1:-1)*(w/2-r),cz=(k<2?1:-1)*(d/2-r);for(let i=0;i<12;i++){const q=a+i*Math.PI/22;pts.push([cx+Math.cos(q)*r,cz+Math.sin(q)*r])}}return pts}
+ function vessel(name,x,y,rings,mat){const pos=[],rs=rings.map(([w,d,r,h])=>ringPoints(w,d,r).map(([a,b])=>[a,h,b]));for(let k=0;k<rs.length-1;k++)for(let i=0;i<rs[k].length;i++){const j=(i+1)%rs[k].length;for(const p of [rs[k][i],rs[k][j],rs[k+1][j],rs[k][i],rs[k+1][j],rs[k+1][i]])pos.push(...p)}const last=rs[rs.length-1];for(let i=0;i<last.length;i++)pos.push(0,last[0][1],0,...last[i],...last[(i+1)%last.length]);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();const p=kp(x,y);const m=solid(name,g,mat,p[0],0,p[2]);m.material.side=T.DoubleSide;return m}
+ vessel('Kids bathtub white acrylic hollow shell',tx,ty,[[tw,td,.055,.53],[tw,td,.055,.57],[tw-.13,td-.13,.13,.57],[tw-.22,td-.22,.15,.47],[tw-.40,td-.28,.14,.13]],ceramic);detailCounts.kidsTub++;
+ const dp=kp(tx+.50,ty,.134);solid('Kids bathtub waste',new T.CylinderGeometry(.029,.029,.005,32),brushed,...dp);
+ const op=kp(tx+.765,ty,.44);const ov=solid('Kids bathtub overflow',new T.CylinderGeometry(.032,.032,.015,32),brushed,...op);ov.rotation.z=Math.PI/2;
+ furnitureBounds.push({x:kp(tx,ty)[0],z:kp(tx,ty)[2],w:tw,d:td,y:.28,h:.56});
+ // Short full-height tiled return at the shower end, as seen in the photos.
+ const endX=tx+tw/2+.05;kpanel('Kids bathtub shower-end terrazzo return',endX,ty,0,.10,td+.035,kh,terrazzoMat);
+ const showerX=kp(endX-.067,ty)[0],showerZ=kp(endX,ty)[2];
+ pipe('Kids handheld shower vertical rail',[[showerX,.99,showerZ],[showerX,1.95,showerZ]],.013,brushed);
+ for(const hh of [1.04,1.90]){const m=solid('Kids shower rail wall mount',new T.CylinderGeometry(.027,.027,.048,20),brushed,showerX+.014,hh,showerZ);m.rotation.z=Math.PI/2;}
+ pipe('Kids hand shower handle',[[showerX,1.55,showerZ],[showerX-.105,1.67,showerZ],[showerX-.19,1.73,showerZ]],.018,brushed);
+ const head=solid('Kids handheld shower perforated head',new T.CylinderGeometry(.055,.055,.026,40),brushed,showerX-.19,1.73,showerZ);head.rotation.z=-.70;
+ pipe('Kids flexible shower hose',[[showerX,.83,showerZ],[showerX-.035,.65,showerZ+.02],[showerX-.13,.67,showerZ+.09],[showerX-.16,1.16,showerZ+.06],[showerX-.105,1.55,showerZ]],.008,brushed);
+ for(const dz of [-.12,0,.12]){const m=solid('Kids round shower control',new T.CylinderGeometry(.037,.037,.04,32),brushed,showerX+.01,.92,showerZ+dz);m.rotation.z=Math.PI/2;if(dz)pipe('Kids shower control lever',[[showerX-.022,.92,showerZ+dz],[showerX-.025,.83,showerZ+dz]],.006,brushed);}
+ // Floating four-drawer natural oak vanity, white vessel sink and wall-mounted mixer.
+ const vx=5.82,vy=ky0-.27,vw=1.12,vd=.51;const vp=kp(vx,vy),VX=vp[0],VZ=vp[2];
+ rounded('Kids floating oak vanity carcass',VX,.53,VZ,vw,.60,vd,vanityOak,.009);
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){const yy=.38+j*.30,xx=VX+(i-.5)*vw/2;rounded('Kids oak drawer front',xx,yy,VZ+vd/2+.012,vw/2-.012,.28,.025,vanityOak,.004);rounded('Kids recessed drawer shadow gap',xx,yy+.143,VZ+vd/2+.023,vw/2-.022,.016,.008,darkGap,.002);}
+ rounded('Kids ivory vanity countertop',VX,.855,VZ,vw+.035,.026,vd+.03,counterMat,.005);
+ furnitureBounds.push({x:VX,z:VZ,w:vw,d:vd,y:.53,h:.60});
+ vessel('Kids rectangular rounded white vessel sink',vx,vy,[[.49,.34,.11,.86],[.51,.36,.11,.89],[.54,.38,.12,1.00],[.48,.32,.10,1.00],[.39,.23,.09,.905]],ceramic);detailCounts.basins++;
+ const bd=kp(vx,vy,.911);solid('Kids sink waste',new T.CylinderGeometry(.023,.023,.005,32),brushed,...bd);
+ const mz=kp(vx,ky0-.035)[2];pipe('Kids wall-mounted curved spout',[[VX,1.15,mz],[VX,1.15,mz+.12],[VX,1.08,mz+.19]],.013,brushed);
+ for(const xx of [VX,VX+.12]){const m=solid('Kids round wall-mounted mixer rosette',new T.CylinderGeometry(.037,.037,.015,32),brushed,xx,1.15,mz);m.rotation.x=Math.PI/2;}
+ pipe('Kids wall mixer lever',[[VX+.12,1.15,mz+.018],[VX+.12,1.07,mz+.04]],.005,brushed);
+ // Wall-hung toilet left of vanity. Closed D-shaped seat and reflective flush buttons.
+ const wx=4.91,wy=ky0-.33,wp=kp(wx,wy);toilet(wp[0],0,wp[2]);rounded('Kids white WC soft-close lid',wp[0],.446,wp[2],.36,.036,.51,ceramic,.075);
+ const flushZ=kp(wx,ky0-.029)[2];rounded('Kids polished dual flush plate',wp[0],1.06,flushZ,.155,.205,.018,mirror,.004);for(const dy of [-.04,.04])rounded('Kids flush push button',wp[0],1.06+dy,flushZ+.012,.09,.07,.007,darkGap,.003);
+ // Recessed-style full-width oak wall cabinet: open lower shelf above WC, mirror and globe lights.
+ const cabZ=kp(vx,ky0-.115)[2],cabX=kp(5.48,ky0)[0],cw=1.80,ch=.83,cy=1.78;
+ rounded('Kids oak wall cabinet back',cabX,cy,cabZ-.08,cw,ch,.045,vanityOak,.004);
+ for(const dx of [-1,1])rounded('Kids oak wall cabinet side',cabX+dx*(cw/2-.015),cy,cabZ,.030,ch,.19,vanityOak,.004);
+ for(const yy of [cy-ch/2,cy+ch/2])rounded('Kids oak wall cabinet horizontal frame',cabX,yy,cabZ,cw,.028,.19,vanityOak,.004);
+ rounded('Kids niche open shelf back',cabX-.61,cy-.22,cabZ-.045,.52,.28,.02,vanityOak,.003);
+ rounded('Kids niche open shelf divider',cabX-.35,cy,cabZ,.024,ch,.18,vanityOak,.003);
+ rounded('Kids cabinet open shelf base',cabX-.62,cy-.06,cabZ,.50,.023,.17,vanityOak,.004);
+ rounded('Kids cabinet closed oak door',cabX-.62,cy+.18,cabZ+.085,.50,.38,.022,vanityOak,.005);
+ rounded('Kids wide framed mirror',cabX+.15,cy,cabZ+.090,.99,ch-.052,.012,mirror,.003);
+ rounded('Kids oak globe-light panel',cabX+.76,cy,cabZ+.085,.22,ch-.052,.025,vanityOak,.004);
+ for(const hh of [cy+.05,cy+.27]){const glow=new T.MeshStandardMaterial({color:0xfff3dc,emissive:0xffdfb1,emissiveIntensity:.8,roughness:.36});const m=solid('Kids vanity globe light',new T.SphereGeometry(.072,24,16),glow,cabX+.76,hh,cabZ+.12);m.scale.z=.65;const l=new T.PointLight(0xffe0b6,0,2.4,2);l.position.set(cabX+.76,hh,cabZ+.20);group.add(l);lights.push(l);}
+ // Laundry niche next to west back door, with washer below dryer. No clutter.
+ const lx=3.57,ly=-12.82,lpos=kp(lx,ly),LX=lpos[0],LZ=lpos[2],applianceWhite=material(0xf3f2ee,.39),applianceBlack=material(0x23282a,.36),ringMat=new T.MeshStandardMaterial({color:0x9fa5a4,metalness:.82,roughness:.28});
+ const labelCanvas=(label)=>{const can=document.createElement('canvas');can.width=256;can.height=64;const ct=can.getContext('2d');ct.fillStyle='#f3f2ee';ct.fillRect(0,0,256,64);ct.fillStyle='#333638';ct.font='bold 28px Arial';ct.textAlign='center';ct.textBaseline='middle';ct.fillText(label,128,32);return new T.MeshStandardMaterial({map:texK(can),roughness:.5})};
+ function laundry(label,base,dryer){const w=.60,h=.85,d=.64;rounded(label+' appliance cabinet',LX,base+h/2,LZ,d,h,w,applianceWhite,.016);
+  const FX=LX+d/2;rounded(label+' upper control panel',FX+.005,base+.762,LZ,.018,.13,w-.04,applianceWhite,.004);
+  const lb=box(label+' brand label',FX+.016,base+.798,LZ-.15,.003,.035,.18,labelCanvas(dryer?'SAMSUNG':'BOSCH'));
+  const dial=solid(label+' programme dial',new T.CylinderGeometry(.036,.036,.026,36),ringMat,FX+.027,base+.755,LZ);dial.rotation.z=Math.PI/2;
+  rounded(label+' dark display',FX+.017,base+.765,LZ+.17,.009,.049,.14,applianceBlack,.004);
+  if(!dryer)rounded('Bosch detergent drawer',FX+.014,base+.727,LZ-.18,.009,.044,.17,darkGap,.003);
+  const cy=base+.415,rr=dryer?.226:.208;
+  const outer=solid(label+' circular door bezel',new T.TorusGeometry(rr,.027,14,64),dryer?applianceBlack:ringMat,FX+.025,cy,LZ);outer.rotation.y=Math.PI/2;
+  const glassMat=new T.MeshPhysicalMaterial({color:0x273238,roughness:.13,metalness:.24,clearcoat:1,clearcoatRoughness:.12});
+  const disk=solid(label+' dark porthole glass',new T.SphereGeometry(rr-.025,48,24),glassMat,FX+.030,cy,LZ);disk.scale.set(.12,1,1);
+  rounded(label+' door handle',FX+.043,cy,LZ+.19,.025,.09,.025,applianceBlack,.007);
+  rounded(label+' lower service hatch',FX+.011,base+.10,LZ+.18,.012,.10,.13,applianceWhite,.006);
+  detailCounts.kidsLaundry++;
+ }
+ laundry('Bosch washer',0,false);rounded('Laundry stacking kit',LX,.87,LZ,.63,.04,.60,white,.005);laundry('Samsung DV90 dryer',.89,true);
+ const niche=kidsBox('Kids laundry niche tiled side return',lx+.34,ly-.38,kh/2,.74,kh,.09,terrazzoMat);kidsUV(niche,.60,.60);
+ furnitureBounds.push({x:LX,z:LZ,w:.64,d:.60,y:.87,h:1.74});
+
  // As previously specified for the master bathroom: bright brick-format tile on south/west;
  // smooth full-size tile north. Thin interior liners keep the exterior stone from showing indoors.
  const brickCan=document.createElement('canvas');brickCan.width=1024;brickCan.height=1024;const bc=brickCan.getContext('2d');bc.fillStyle='#cfcac2';bc.fillRect(0,0,1024,1024);
@@ -1301,7 +1419,7 @@ pivot.position.set(p[0]-(horizontal?width/2:0),h,p[2]-(horizontal?0:width/2));gr
  return {group,glass,count:originals.length,finishAudit:()=>Object.fromEntries(Object.entries(finishAudit).map(([k,v])=>[k,v.slice()])),detailAudit:()=>({...detailCounts}),geometryAudit(){const treadResults=stairPlan.map(st=>{const p=st.poly.reduce((a,b)=>[a[0]+b[0]/st.poly.length,a[1]+b[1]/st.poly.length],[0,0]),q=sitePoint(p[0],p[1],stairElevation(st.n));ray.set(new T.Vector3(q[0],q[1]+.045,q[2]),down);ray.far=.09;const hit=ray.intersectObjects(floors,false).find(h=>h.object.name==='Stair '+st.n+' oak surface');return {n:st.n,y:hit?.point.y??null,expected:q[1]}});return {treads:treadResults,nicheMeshes:group.children.filter(o=>/^Entrance niche/.test(o.name)).length,openingCount:moving.length}},openingMeshes(){return moving.map(m=>({key:m.key,obj:m.obj}))},openingAudit(){return moving.map(m=>({key:m.key,progress:m.v,position:m.obj.position.toArray(),rotation:m.obj.rotation.y,kind:m.angle?'hinge':'slide'}))},
  floor(x,z,h){ray.set(new T.Vector3(x,h+.33,z),down);ray.far=1.15;for(const hit of ray.intersectObjects(floors,false))if(hit.point.y<=h+.33&&hit.point.y>=h-.7&&(!hit.face||Math.abs(hit.face.normal.y)>.35))return hit.point.y;return NaN},
  blocked(x,z,h,fx,fz){for(const w of walls){if(Math.abs(w.h-h)>.3)continue;const before=w.horizontal?fz:fx,after=w.horizontal?z:x,along=w.horizontal?x:z;if((before-w.pos)*(after-w.pos)<=0&&along>w.lo-.11&&along<w.hi+.11)return true}const dx=x-fx,dz=z-fz,len=Math.hypot(dx,dz);if(len<1e-7)return false;for(const g of guardSegments){const [ax,ay,az]=g.a,[bx,by,bz]=g.b,ux=bx-ax,uz=bz-az,det=dx*uz-dz*ux;if(Math.abs(det)<1e-9)continue;const t=((ax-fx)*uz-(az-fz)*ux)/det,k=((ax-fx)*dz-(az-fz)*dx)/det;if(t>=0&&t<=1&&k>=0&&k<=1&&Math.abs(h-(ay+(by-ay)*k))<.35)return true}for(const d of tracedDoors){if(openingStates[d.key]||Math.abs(h-d.h)>.3)continue;const before=d.horizontal?fz:fx,after=d.horizontal?z:x,plane=d.horizontal?d.p[2]:d.p[0],along=d.horizontal?x:z,center=d.horizontal?d.p[0]:d.p[2];if((before-plane)*(after-plane)<=0&&Math.abs(along-center)<d.width/2+.06)return true}for(const b of furnitureBounds){if(h<b.y-b.h/2-.2||h>b.y+b.h/2)continue;const inside=(a,c)=>Math.abs(a-b.x)<b.w/2+.13&&Math.abs(c-b.z)<b.d/2+.13;if(!inside(fx,fz)&&inside(x,z))return true}collisionRay.set(new T.Vector3(fx,h+1.05,fz),new T.Vector3(dx/len,0,dz/len));collisionRay.far=len+.08;const block=collisionRay.intersectObjects(boundaryMeshes,false).find(hit=>hit.distance>.005);if(block)return true;for(const [key,p] of Object.entries(openingPositions)){if(openingStates[key]||!['entry','service','master','upper'].includes(key)||Math.abs(p[1]-h-1.1)>1)continue;const along=key==='service'?z:x,before=key==='service'?fx:fz,after=key==='service'?x:z,plane=key==='service'?p[0]:p[2];if((before-plane)*(after-plane)<=0&&Math.abs(along-(key==='service'?p[2]:p[0]))<.65)return true}return false},
- update(l,dt){group.visible=$('outVisible').checked||mode==='walk';for(const light of lights)light.intensity=l.fixtures?(l.night?27:3):0;for(const o of group.children)if(o.name==='Ceiling downlight diffuser')o.material.emissiveIntensity=l.fixtures?(l.night?1.4:.35):0;let changing=false;for(const m of moving){const target=openingStates[m.key]?1:0,old=m.v;m.v+=(target-m.v)*Math.min(1,dt*10);if(Math.abs(target-m.v)<.003)m.v=target;if(m.angle)m.obj.rotation.y=m.angle*m.v;else m.obj.position[m.axis||'x']=m.base[m.axis||'x']+m.delta*m.v;if(Math.abs(old-m.v)>.0001){changing=true;siteRevision++}}return changing},
+ update(l,dt){group.visible=$('outVisible').checked||mode==='walk';for(const light of lights)light.intensity=l.fixtures?(l.night?27:3):0;reedGlass.emissiveIntensity=l.night?.015:.15;for(const o of group.children)if(o.name==='Kids vanity globe light')o.material.emissiveIntensity=l.fixtures?(l.night?1.6:.8):0;for(const o of group.children)if(o.name==='Ceiling downlight diffuser')o.material.emissiveIntensity=l.fixtures?(l.night?1.4:.35):0;let changing=false;for(const m of moving){const target=openingStates[m.key]?1:0,old=m.v;m.v+=(target-m.v)*Math.min(1,dt*10);if(Math.abs(target-m.v)<.003)m.v=target;if(m.angle)m.obj.rotation.y=m.angle*m.v;else m.obj.position[m.axis||'x']=m.base[m.axis||'x']+m.delta*m.v;if(Math.abs(old-m.v)>.0001){changing=true;siteRevision++}}return changing},
  dispose(){sc.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material)&&!o.material.name.startsWith('House Studio · '))o.material.dispose()});for(const t of siteTextures)t.dispose()}}
 }
 
@@ -1560,7 +1678,7 @@ function mountStudio(){
  const actions=el('div','studio-top-actions',top);move(actions,'labSave');$('labSave').textContent='Snapshot';$('labSave').classList.add('studio-primary');$('labSave').title='Render and save a native high-resolution PNG (plan: SVG)';
  const workspace=el('main','studio-workspace inspector-closed',app),nav=el('nav','studio-nav',workspace);nav.id='studioNav';nav.setAttribute('aria-label','Saved camera views');el('div','studio-nav-heading',nav,'Saved views');
  const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>{if(name==='Outdoor kitchen'&&terraceExisting)setTerraceExisting(false);setWalkPlace(name,p,at,h)});b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
- const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.1,-20.6),sitePoint(4.6,-20.6,1.3)]])addPlace(interior,name,p,at);
+ const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.1,-20.6),sitePoint(4.6,-20.6,1.3)],['Kids bathroom',sitePoint(6.18,-13.94),sitePoint(3.24,-14.22,1.32)],['Kids bath · vanity',sitePoint(5.7,-14.20),sitePoint(5.58,-12.40,1.38)],['Kids bath · laundry',sitePoint(5.08,-13.67),sitePoint(3.50,-12.80,1.05)]])addPlace(interior,name,p,at);
  const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(7.10,-7.65),sitePoint(5.2,-6.5,2.7),3.5);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
  const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');const eastRef=button(exterior,'Terrace · east reference',terracePhotoView);eastRef.dataset.place='Terrace · east reference';eastRef.dataset.needsSite='true';eastRef.disabled=!siteReady;for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[2.7,1.4,5.2],0],['Outdoor kitchen',[1.7,0,12.5],[4.8,1.1,12.5],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
  const overview=el('div','studio-nav-group',nav);el('h2','',overview,'Overview');['whole','siteTop','siteSide'].forEach(k=>viewButton(overview,k));const more=el('details','studio-nav-group studio-details',nav);el('summary','',more,'Detail views');['living','wide','kitchen','dining','niche','tv','glass','porch','outKitchen','garden','detail','sofaDetail','chairDetail'].forEach(k=>viewButton(more,k));
@@ -1584,7 +1702,7 @@ function mountStudio(){
  p=disclosure(panes.scene,'Floating oak console');p.append(consolePanel);
  p=section(panes.scene,'Terrace state');const terraceState=button(p,'Planned terrace',()=>setTerraceExisting(!terraceExisting),'terraceExisting');terraceState.setAttribute('aria-pressed','false');el('p','',p,'Existing hides unbuilt pergola, screen and outdoor kitchen. Planned restores the design. East reference opens the photo-matched camera.');
  p=disclosure(panes.scene,'Pergola & outdoor kitchen');['pw','pg','kw','kg','copyPK','preset42','outSolid'].forEach(id=>field(p,id));const slat=$('slatReadout');p.append(slat);for(const n of outNotes)if(n.textContent.includes('Porch 510'))p.append(n);
- p=disclosure(panes.scene,'Model accuracy & sources');el('p','',p,'V26 interior and V10 site assets; ground(3).pdf, up(2).pdf and elev.pdf; actual stair photos IMG_8633–8638 and construction photos IMG_9221–9226. Stair levels and numbered plan geometry traced; white steel and 4 cm oak finish modeled. Niche depth/width traced from plan. Exterior update: the planting plan and your paving clarification are the basis for a shared mixed-format paving finish on parking, approach, steps, paths and terrace. The east-facing terrace photo is used to calibrate the greige mottled tiles, light grout, cream textured plaster, matching skirting, outlet covers, sconce and the neighbor tree/roof context. Exact tile dimensions, electrical heights, camera pose and neighbor geometry remain visually estimated. The original photo is not published. Tile module sizes/colors and irregular limestone relief are procedural approximations, not supplier samples. Street continuation beyond the imported strip is illustrative; surveyed grades and lawn boundary are preserved. Linear outdoor kitchen retained at 260 cm, without the perpendicular bar. Detailed bed joinery, textiles, wardrobes, ceramic sanitary fixtures, shower hardware, skirting, door casings, lighting and existing V7 planting geometry are enhanced; bedroom and bathroom products, hardware, exact planting species at generic positions, and site registration remain partly provisional. Fixed/unidentified windows are not animated. Floor plan view remains the original main-room plan.');p.append(originalSpec);if(referenceDetails){referenceDetails.removeAttribute('style');referenceDetails.className='studio-disclosure';p.append(referenceDetails)}if(referenceNotes)p.append(referenceNotes);
+ p=disclosure(panes.scene,'Model accuracy & sources');el('p','',p,'V26 interior and V10 site assets; ground(3).pdf, up(2).pdf and elev.pdf; actual stair photos IMG_8633–8638 and construction photos IMG_9221–9226. Stair levels and numbered plan geometry traced; white steel and 4 cm oak finish modeled. Niche depth/width traced from plan. Exterior update: the planting plan and your paving clarification are the basis for a shared mixed-format paving finish on parking, approach, steps, paths and terrace. The east-facing terrace photo is used to calibrate the greige mottled tiles, light grout, cream textured plaster, matching skirting, outlet covers, sconce and the neighbor tree/roof context. Exact tile dimensions, electrical heights, camera pose and neighbor geometry remain visually estimated. The original photo is not published. Round 02 kids bathroom: six construction photos show pink vertical gloss tile, fine greige terrazzo, reeded brown-framed service glazing, built-in white bathtub, floating oak vanity, vessel sink, wall mixer, oak mirror cabinet with globe lights and wall-hung toilet. Bosch washer and Samsung DV90 dryer stacked in service-door niche. Exact fixtures, tile sizes, cabinet measurements and laundry niche geometry are photo-based estimates; mirror uses environment reflection rather than true planar reflection. Tile module sizes/colors and irregular limestone relief are procedural approximations, not supplier samples. Street continuation beyond the imported strip is illustrative; surveyed grades and lawn boundary are preserved. Linear outdoor kitchen retained at 260 cm, without the perpendicular bar. Detailed bed joinery, textiles, wardrobes, ceramic sanitary fixtures, shower hardware, skirting, door casings, lighting and existing V7 planting geometry are enhanced; bedroom and bathroom products, hardware, exact planting species at generic positions, and site registration remain partly provisional. Fixed/unidentified windows are not animated. Floor plan view remains the original main-room plan.');p.append(originalSpec);if(referenceDetails){referenceDetails.removeAttribute('style');referenceDetails.className='studio-disclosure';p.append(referenceDetails)}if(referenceNotes)p.append(referenceNotes);
  p=section(panes.light,'Lighting');field(p,'fixtures','Artificial lights');field(p,'shadows','Cast shadows');field(p,'exposure','Exposure');
  p=section(panes.light,'Sun & shade');field(p,'solarEnabled','Real sun position');field(p,'sunDate','Date');field(p,'sunTime','Local time');field(p,'sunTZ','Time zone');field(p,'summerSun','Season presets');const compass=$('outCompass').parentElement;p.append(compass);
  p=disclosure(panes.light,'Site orientation & wind');['sunBearing','sunLat','sunLon','windFrom'].forEach(id=>field(p,id));el('p','',p,'Wind is a direction indicator, not a live weather simulation.');
