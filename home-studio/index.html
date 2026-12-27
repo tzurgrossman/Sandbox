@@ -465,7 +465,13 @@ function architectureDetails(){
    x=.25+x/100, z=5.30+(y+580)/100, height=zV6/100.
    V25 interior preserved; its old schematic terrace is removed. */
 const EX={x:.25,z:11.10,head:2.40,soffit:2.80};
-const EC={alu:'#f4efe4',wood:'#c79a65',wall:'#e8e5dc',tile:'#dcd7cb',lawn:'#70904e',base:'#bfb19d',top:'#e3dccb',steel:'#a7b6be',dark:'#34454d',fridge:'#465d68'};
+const EC={alu:'#f4efe4',wood:'#c79a65',wall:'#eeeae0',tile:'#c5bfb2',lawn:'#70904e',base:'#bfb19d',top:'#e3dccb',steel:'#a7b6be',dark:'#34454d',fridge:'#465d68'};
+ // Reference round 01: real east-facing terrace construction photograph.
+ // Preserve the designed pergola/kitchen as a separate state, not existing construction.
+ let terraceExisting=false;
+ function setTerraceExisting(on){terraceExisting=!!on;const b=$('terraceExisting');if(b){b.setAttribute('aria-pressed',String(terraceExisting));b.textContent=terraceExisting?'Existing terrace':'Planned terrace';}changedExterior()}
+ function terracePhotoView(){if(!$('outVisible').checked)$('outVisible').checked=true;if(!$('outWalls').checked)$('outWalls').checked=true;setTerraceExisting(true);setWalkPlace('Terrace · east reference',[1.15,0,8.40],[5.35,1.38,8.85],0);}
+
 function EB(tag,c,m,x,y,z,w,d,h,r=0){B(tag,c,m,EX.x+(x+w/2)/100,(z+h/2)/100,EX.z+(y+d/2)/100,w/100,h/100,d/100,r/100)}
 function EP(x,y,z){return [EX.x+x/100,z/100,EX.z+y/100]}
 function EQ(tag,c,m,pts){object(tag,c,m,1,()=>{for(let i=1;i<pts.length-1;i++)tri(EP(...pts[0]),EP(...pts[i]),EP(...pts[i+1]))})}
@@ -486,13 +492,28 @@ function buildExterior(){
  // Paving joints are world-mapped in Three.js Ultra; do not overlay a second grid.
  EB('extGround',c.tile,8,0,-580,-8,510,580,8);
  // Keep the existing kitchen access footprint, flush with the terrace.
- EB('extGround',c.tile,8,345,0,-8,165,260,8);
+ if(!terraceExisting)EB('extGround',c.tile,8,345,0,-8,165,260,8);
  let h=$('outWalls').checked?350:18;
  EB('extWall',c.wall,0,510,-580,0,20,490,h);EB('extWall',c.wall,0,-20,-580,0,20,490,h);
  EB('extWall',c.wall,0,510,-90,0,20,580,43);
  // Parapet above the existing interior facade provides the upper tie reference.
  if($('outWalls').checked)EB('extWall',c.wall,0,0,-600,305,510,20,60);
- // existing high wall/house interface: do not rebuild the glazed façade.
+ // Existing wall: thin matching stone-look skirting and three photographed outlet covers.
+ if($('outWalls').checked){
+  EB('extSkirting',c.tile,8,509,-580,0,1.1,490,7);
+  EB('extSkirting',c.tile,8,509,-90,0,1.1,90,7);
+  EB('extSkirting',c.tile,8,-.2,-580,0,509,1.1,7);
+  // The lower pair are near floor level; center plate is higher. Locations scaled visually.
+  for(const [yy,zz] of [[-506,58],[-315,171],[-173,60]]){
+   EB('extFittings','#ebe9e2',0,508.4,yy-6,zz-3.6,1.7,12,7.2,.35);
+   EB('extFittings','#b8b6ad',0,508.0,yy-4.5,zz-2.4,.7,9,4.8,.2);
+   EB('extFittings','#dedbd1',0,507.7,yy-3.8,zz-1.7,.6,7.6,3.4,.2);
+  }
+  // Small charcoal exterior sconce on the narrow facade return next to the slider.
+  EB('extFittings','#41413d',5,477,-578,210,7,5,12,.7);
+  EB('extFittings','#ece6d9',10,478,-577.5,209.8,5,3.6,1,.1);
+ }
+ if(terraceExisting)return;
  // Latest linear 260 cm outdoor kitchen: no perpendicular counter across circulation.
  for(let [y,d] of [[0,65],[65,50],[115,50],[165,65],[230,30]]){EB('extKitchen',c.base,0,445,y,0,65,d,88);EB('extKitchen',y===115?c.fridge:c.base,y===115?5:0,443.8,y+1,6,1.2,d-2,80);EB('extKitchen',c.top,8,445,y,88,65,d,4);}
  // Sink rim and basin, faucet, beverage fridge, handles, faceted grill hood.
@@ -930,7 +951,8 @@ function validateStairPlan(){const area=p=>Math.abs(p.reduce((a,q,i)=>{let r=p[(
 
 
 const EXTERIOR_FINISH={
- paving:{spanX:1.8,spanY:1.8,roughness:.83,bump:.006},
+ paving:{spanX:1.8,spanY:1.8,roughness:.86,bump:.0035},
+ stucco:{spanX:.65,spanY:.65,roughness:.96,bump:.0015},
  stone:{spanX:2.4,spanY:1.2,roughness:.94,bump:.024},
  road:{spanX:1.4,spanY:1.4,roughness:.96,bump:.005},
  gravel:{spanX:.85,spanY:.85,roughness:.99,bump:.012},
@@ -955,15 +977,29 @@ function makeExteriorPalette(T,anisotropy){
   function fill(ctx,style){ctx.fillStyle=style;ctx.fillRect(0,0,W,H)}
   function flecks(ctx,n,scale,alpha){for(let i=0;i<n;i++){ctx.fillStyle=i%2?'rgba(255,255,255,'+alpha+')':'rgba(32,24,18,'+alpha+')';ctx.fillRect(r()*W,r()*H,.5+r()*scale,.5+r()*scale)}}
   if(kind==='paving'){
-   fill(a,'#a59f93');fill(h,'#555555');
+   // The photographed grout is pale ivory, not dark grey. Tile field is matte greige.
+   fill(a,'#e4e0d6');fill(h,'#777777');
+   const mottles=make(),mc=mottles.getContext('2d');fill(mc,'#808080');
+   for(const [size,opacity] of [[11,.49],[37,.33],[115,.22],[340,.14]]){
+    const nc=document.createElement('canvas');nc.width=nc.height=size;const ctx=nc.getContext('2d'),im=ctx.createImageData(size,size);
+    for(let i=0;i<im.data.length;i+=4){const v=55+r()*145;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}ctx.putImageData(im,0,0);mc.globalAlpha=opacity;mc.imageSmoothingQuality='high';mc.drawImage(nc,0,0,W,H);
+   }mc.globalAlpha=1;
    // Six-by-six modules, mixed squares and rectangular slabs; repeat without gaps.
    const layout=[[0,0,2,2],[2,0,1,2],[3,0,3,1],[3,1,2,1],[5,1,1,1],[0,2,3,2],[3,2,2,2],[5,2,1,2],[0,4,1,2],[1,4,2,1],[1,5,2,1],[3,4,3,2]];
-   for(const [x,y,w,d] of layout){const u=x*W/6,v=y*H/6,ww=w*W/6,dd=d*H/6,gap=2.2,k=(r()-.5)*17,base=[205+k,199+k,187+k];
+   for(const [x,y,w,d] of layout){const u=x*W/6,v=y*H/6,ww=w*W/6,dd=d*H/6,gap=1.65,k=(r()-.5)*24,base=[189+k,184+k,174+k];
     a.fillStyle=rgb(base);a.fillRect(u+gap,v+gap,ww-2*gap,dd-2*gap);
     const grad=a.createLinearGradient(u,v,u+ww,v+dd);grad.addColorStop(0,'rgba(255,255,255,.08)');grad.addColorStop(1,'rgba(65,52,35,.06)');a.fillStyle=grad;a.fillRect(u+gap,v+gap,ww-2*gap,dd-2*gap);
-    h.fillStyle='#ededed';h.fillRect(u+gap+1,v+gap+1,ww-2*gap-2,dd-2*gap-2);
-    a.strokeStyle='rgba(255,255,255,.22)';a.lineWidth=1.5;a.strokeRect(u+gap+.8,v+gap+.8,ww-2*gap-1.6,dd-2*gap-1.6);
-   }flecks(a,75000,2,.085);flecks(h,35000,1.5,.045);
+    a.save();a.beginPath();a.rect(u+gap,v+gap,ww-2*gap,dd-2*gap);a.clip();
+    a.globalCompositeOperation='soft-light';a.globalAlpha=.92;a.drawImage(mottles,0,0);a.globalCompositeOperation='source-over';a.globalAlpha=1;
+    // Soft irregular mineral striations and cloudy patches, not a uniform synthetic slab.
+    for(let vj=0;vj<4;vj++){const x0=u+r()*ww,y0=v+r()*dd;a.strokeStyle=vj%2?'rgba(241,237,224,.12)':'rgba(110,105,97,.09)';a.lineWidth=3+r()*14;a.beginPath();a.moveTo(x0-ww*.5,y0-dd*.2);a.bezierCurveTo(x0-ww*.2,y0+dd*.3,x0+ww*.15,y0-dd*.25,x0+ww*.55,y0+dd*.13);a.stroke();}
+    a.restore();
+    h.fillStyle='#b8b8b8';h.fillRect(u+gap+1,v+gap+1,ww-2*gap-2,dd-2*gap-2);
+    a.strokeStyle='rgba(255,255,255,.15)';a.lineWidth=1;a.strokeRect(u+gap+.8,v+gap+.8,ww-2*gap-1.6,dd-2*gap-1.6);
+   }flecks(a,90000,2,.055);flecks(h,60000,2,.06);
+  }else if(kind==='stucco'){
+   fill(a,'#eeeae1');fill(h,'#aaa');
+   for(let i=0;i<165000;i++){const x=r()*W,y=r()*H,s=.8+r()*3.4;h.fillStyle=i%2?'rgba(255,255,255,.30)':'rgba(30,30,30,.25)';h.fillRect(x,y,s,s*.65);a.fillStyle=i%2?'rgba(255,255,255,.09)':'rgba(90,82,67,.055)';a.fillRect(x,y,s,s*.65)}
   }else if(kind==='stone'){
    fill(a,'#9e9483');fill(h,'#4b4b4b');
    // Irregular warm limestone rubble: offset courses, nonrectangular edges and tonal relief.
@@ -1003,7 +1039,7 @@ async function attachSite(T,sc,exteriorPalette){
  const bytes=new Uint8Array(parts.reduce((n,p)=>n+p.byteLength,0));let offset=0;for(const p of parts){bytes.set(new Uint8Array(p),offset);offset+=p.byteLength}if(bytes.length!==18004892)throw Error('V10 byte count mismatch');
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer,'../model/');
  const group=new T.Group();group.name='V10 site and plan-derived rooms';sc.add(group);
- const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0};const siteTextures=[];
+ const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0,neighborBranches:0,neighborLeaves:0,neighborRoof:0};const siteTextures=[];
  const sourceM=new T.Matrix4().makeRotationX(-Math.PI/2);sourceM.setPosition(-10.65,0,-9.41);
  const material=(c,r=.82)=>new T.MeshStandardMaterial({color:c,roughness:r,side:T.DoubleSide});
  const paint=material(0xe7e3da),oak=material(0xc1a580,.65),tile=material(0xd4c8b6),white=material(0xf2f0e9),frame=material(0x604b3a,.42);
@@ -1232,6 +1268,29 @@ async function attachSite(T,sc,exteriorPalette){
   if(ag||sal){for(let i=0;i<18;i++){const angle=pr()*Math.PI*2,r=pr()*(ag?.075:.035);dummy.position.set(p.center.x+Math.cos(angle)*r,p.base+height*(ag?.82+pr()*.13:.65+pr()*.30),p.center.z+Math.sin(angle)*r);dummy.rotation.set(0,angle,0);dummy.scale.set(.018,.014,.022);dummy.updateMatrix();floral.setMatrixAt(fi,dummy.matrix);clr.set(ag?(i%3===0?0xeae5da:0x8b8fbf):0x6950a3);floral.setColorAt(fi++,clr);}}
  }
  inst.count=pi;inst.name='Detailed planting leaf instances';inst.castShadow=true;inst.receiveShadow=true;group.add(inst);floral.count=fi;floral.name='Agapanthus and salvia flower clusters';floral.castShadow=true;group.add(floral);detailCounts.leaves=pi;
+ // East neighbor context from the terrace photo. Deliberately outside the lot, indicative
+ // distances/heights, not a surveyed building or new landscape proposal.
+ const neighbor=new T.Group();neighbor.name='East neighbor context · photo-based estimate';group.add(neighbor);
+ const bark=micro(material(0x554a38,.99),3,.016),roofMat=material(0x98513b,.94),neighborWall=material(0xe0d9c7,.91),hedgeMat=material(0x354a29,.96);
+ const nr=(()=>{let k=34917;return()=>{k=(Math.imul(k,1664525)+1013904223)|0;return(k>>>0)/4294967296}})();
+ function ctxMesh(name,g,mat,x,y,z){const m=new T.Mesh(g,mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;neighbor.add(m);return m}
+ const trunk=[7.65,-.52,12.8],fork=[7.48,2.05,12.65];
+ function limb(a,b,r1,r2){const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p);const m=ctxMesh('Mature tree branch',new T.CylinderGeometry(r2,r1,d.length(),10),bark,...p.clone().add(q).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());detailCounts.neighborBranches++;}
+ limb(trunk,[7.83,.85,12.70],.34,.27);limb([7.83,.85,12.70],fork,.27,.19);
+ const crowns=[];for(let i=0;i<9;i++){const ang=i*Math.PI*2/9+.2+nr()*.18,reach=1.2+nr()*1.6;const a=[fork[0]+Math.cos(ang)*reach*.45,2.9+nr()*.7,fork[2]+Math.sin(ang)*reach*.45],b=[fork[0]+Math.cos(ang)*reach,4.0+nr()*1.1,fork[2]+Math.sin(ang)*reach];limb(fork,a,.105,.075);limb(a,b,.075,.037);
+  for(let j=0;j<5;j++){const th=ang+(j-2)*.52,rr=.7+nr()*1.0,q=[b[0]+Math.cos(th)*rr,b[1]+.2+nr()*.8,b[2]+Math.sin(th)*rr];limb(b,q,.028,.008);crowns.push(q);}
+ }
+ const canopyGeo=new T.SphereGeometry(1,5,3),canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.91,side:T.DoubleSide}),canopy=new T.InstancedMesh(canopyGeo,canopyMat,crowns.length*210);let ni=0;
+ for(const p of crowns){for(let i=0;i<210;i++){const ang=nr()*Math.PI*2,rad=Math.sqrt(nr()),v=nr()*2-1;dummy.position.set(p[0]+Math.cos(ang)*rad*.83,p[1]+v*.46,p[2]+Math.sin(ang)*rad*.83);dummy.rotation.set(nr()*3,ang,nr()*3);const s=.055+nr()*.072;dummy.scale.set(s,.018+nr()*.025,s*.72);dummy.updateMatrix();canopy.setMatrixAt(ni,dummy.matrix);clr.setHSL(.22+nr()*.09,.36+nr()*.25,.16+nr()*.22);if(nr()<.15)clr.setHSL(.13,.45,.35);canopy.setColorAt(ni++,clr);}}
+ canopy.count=ni;canopy.name='Neighbor mature tree individual foliage';canopy.castShadow=true;canopy.receiveShadow=true;neighbor.add(canopy);detailCounts.neighborLeaves=ni;
+ // Low, dark hedge and distant terracotta pitched roof glimpsed through branches.
+ for(let i=0;i<14;i++){const z=9.8+i*.65,m=ctxMesh('Neighbor hedge',new T.IcosahedronGeometry(1,1),hedgeMat,10.2,.48+nr()*.15,z);m.scale.set(.64,.85+nr()*.3,.68);}
+ ctxMesh('Distant neighbor wall',new T.BoxGeometry(4.1,2.8,6.2),neighborWall,15.1,1.0,14.6);
+ const ridgeY=3.7,eaveY=2.40,xl=12.75,xr=17.45,xc=15.1,zl=11.3,zr=17.9;
+ for(const [x,e] of [[xl,xc],[xr,xc]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x,eaveY,zl,e,ridgeY,zl,e,ridgeY,zr,x,eaveY,zl,e,ridgeY,zr,x,eaveY,zr],3));g.computeVertexNormals();const mat=roofMat.clone();mat.side=T.DoubleSide;ctxMesh('Distant terracotta roof plane',g,mat,0,0,0);detailCounts.neighborRoof++;}
+ for(let i=0;i<38;i++){const z=zl+(zr-zl)*i/37;for(const x of [xl,xr]){const a=[x,eaveY+.018,z],b=[xc,ridgeY+.018,z];const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p);const m=ctxMesh('Roof tile rib',new T.CylinderGeometry(.032,.032,d.length(),6),roofMat,...p.clone().add(q).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());}}
+ const pole=ctxMesh('Distant green pole',new T.CylinderGeometry(.032,.035,3.2,10),material(0x42634b,.7),11.8,1.1,11.2);pole.castShadow=false;
+
  for(const d of tracedDoors){const {key,h,horizontal,p,width}=d,pivot=new T.Group();
   // Thin casing follows the existing clear opening; no aperture dimensions changed.
   for(const side of [-1,1]){for(const edge of [-1,1])box('Door casing jamb',p[0]+(horizontal?edge*(width/2+.017):side*.074),h+1.055,p[2]+(horizontal?side*.074:edge*(width/2+.017)),horizontal?.036:.018,2.11,horizontal?.018:.036,white);
@@ -1305,7 +1364,7 @@ function materialMap(m,high=false){
 let motionUntil=0,motionTimer=0,renderSerial=0,lastRenderedCamera=null;const testMode=new URLSearchParams(location.search).has('test');let snapshotLong=0;function markMotion(){motionUntil=performance.now()+180;clearTimeout(motionTimer);motionTimer=setTimeout(()=>schedule(),210)}function dimensions(){let w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),target=snapshotLong||Number($('labRes').value);if(testMode)target=Math.min(target,960);else if(!snapshotLong&&mode==='walk'&&performance.now()<motionUntil)target=Math.min(target,1920);const s=target/Math.max(w,h);return [Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s))]}
 function lightingState(){const night=$('lighting').value==='evening',soft=$('lighting').value==='soft';return {night,soft,sun:lightDir.slice(),power:night?0:Math.max(0,sunPower)*(soft?.45:1),fixtures:$('fixtures').checked,shadows:$('shadows').checked,exposure:Math.pow(2,Number($('exposure').value)||0)}}
 const lamps=()=>[[-.28,1.7,3.1],[2.45,2.65,-2.67],[1.75,2.65,1.8],[2.8,2.65,7.8],[4.5,2.6,12.3]];
-function fovDeg(){return mode==='chairDetail'?37:mode==='sofaDetail'?43:interiorView?65:46}
+function fovDeg(){return mode==='chairDetail'?37:mode==='sofaDetail'?43:mode==='walk'&&terraceExisting&&$('housePlace')?.textContent==='Terrace · east reference'?58:interiorView?65:46}
 function loadScript(url){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>reject(Error('Cannot load '+url));document.head.append(s)})}
 function timeout(p,ms=35000){return Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('Engine initialization timed out')),ms))])}
 async function makeThree(ultra=false){
@@ -1343,7 +1402,8 @@ async function makeThree(ultra=false){
  }
  function tex(m,linear=false){const key=m+':'+linear;if(!cache.has(key)){const other=cache.get(m+':'+!linear);let t=other?new T.CanvasTexture(other.image):new T.CanvasTexture(materialMap(m,ultra));t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(m===15?2:1,m===15?2:1);t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());cache.set(key,t)}return cache.get(key)}
  function ultraMaterial(b){
-  if(b.tag==='extGround'&&b.m===8)return exteriorPalette.get('paving');
+  if((b.tag==='extGround'||b.tag==='extSkirting')&&b.m===8)return exteriorPalette.get('paving');
+  if(b.tag==='extWall'&&b.m===0)return exteriorPalette.get('stucco');
   const m=b.grass?15:b.m,key=[m,b.a].join('|');if(newMaterialCache.has(key))return newMaterialCache.get(key);
   const textured=[0,1,2,3,6,8,12,14,15].includes(m),fabric=[2,6,14].includes(m),wood=[1,3,12].includes(m),glass=m===7,coated=wood||m===11;
   const opts={vertexColors:true,roughness:m===15?.96:wood?.48:rough[m]??.8,metalness:metal(m),side:T.DoubleSide,transparent:b.a<1,opacity:b.a,depthWrite:b.a>=1,map:textured?tex(m):null};
@@ -1355,13 +1415,13 @@ async function makeThree(ultra=false){
  }
  function clear(){for(const x of meshes){sc.remove(x.mesh);x.mesh.geometry.dispose();if(!ultra)x.mesh.material.dispose()}meshes=[];lastShadowKey='';}
  return {name:ultra?'Three.js Ultra / GTAO':'Three.js WebGL2',render(state){
-  if(list!==state.batches){clear();list=state.batches;for(const b of list){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(b.pos,3));g.setAttribute('normal',new T.BufferAttribute(b.nor,3));g.setAttribute('color',new T.BufferAttribute(b.col,3));g.setAttribute('uv',new T.BufferAttribute(b.uv,2));if(ultra&&b.tag==='extGround'&&b.m===8)mapExteriorUV(T,g,'paving');const mat=ultra?ultraMaterial(b):new T.MeshStandardMaterial({vertexColors:true,roughness:rough[b.m]??.8,metalness:metal(b.m),side:T.DoubleSide,transparent:b.a<1,opacity:b.a,depthWrite:b.a>=1,map:[1,2,3,6,8,12,14].includes(b.m)?tex(b.m):null});if(b.m===7&&!ultra){mat.opacity=Math.max(.12,b.a);mat.transparent=true;mat.depthWrite=false;mat.roughness=.1;}if(b.m===10)mat.emissive.setHex(0xffdfb0);const mesh=new T.Mesh(g,mat);mesh.castShadow=b.a===1&&b.m!==7;mesh.receiveShadow=b.a===1;sc.add(mesh);meshes.push({b,mesh})}}
+  if(list!==state.batches){clear();list=state.batches;for(const b of list){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(b.pos,3));g.setAttribute('normal',new T.BufferAttribute(b.nor,3));g.setAttribute('color',new T.BufferAttribute(b.col,3));g.setAttribute('uv',new T.BufferAttribute(b.uv,2));if(ultra&&(b.tag==='extGround'||b.tag==='extSkirting')&&b.m===8)mapExteriorUV(T,g,'paving');if(ultra&&b.tag==='extWall'&&b.m===0)mapExteriorUV(T,g,'stucco');const mat=ultra?ultraMaterial(b):new T.MeshStandardMaterial({vertexColors:true,roughness:rough[b.m]??.8,metalness:metal(b.m),side:T.DoubleSide,transparent:b.a<1,opacity:b.a,depthWrite:b.a>=1,map:[1,2,3,6,8,12,14].includes(b.m)?tex(b.m):null});if(b.m===7&&!ultra){mat.opacity=Math.max(.12,b.a);mat.transparent=true;mat.depthWrite=false;mat.roughness=.1;}if(b.m===10)mat.emissive.setHex(0xffdfb0);const mesh=new T.Mesh(g,mat);mesh.castShadow=b.a===1&&b.m!==7;mesh.receiveShadow=b.a===1;sc.add(mesh);meshes.push({b,mesh})}}
   const [w,h]=state.size;if(overlay.width!==w||overlay.height!==h){renderer.setSize(w,h,false);if(composer)composer.setSize(w,h)}if(ao){const scale=$('ultraAO')?.value==='full'?1:.65;const aw=Math.max(1,Math.round(w*scale)),ah=Math.max(1,Math.round(h*scale));if(aw!==aoWidth||ah!==aoHeight||scale!==aoScale){ao.setSize(aw,ah);aoWidth=aw;aoHeight=ah;aoScale=scale;}}
   cam.aspect=w/h;cam.fov=state.fov;cam.position.set(...state.eye);cam.up.set(0,1,0);cam.lookAt(...state.at);cam.updateProjectionMatrix();
   let visibility='';for(const {b,mesh} of meshes){mesh.visible=state.visible(b);if(ultra)visibility+=mesh.visible?'1':'0';if(b.m===10)mesh.material.emissiveIntensity=state.light.fixtures?1.2:0;}
   const l=state.light;const now=performance.now(),dt=lastMotionTime?Math.min(.08,(now-lastMotionTime)/1000):1/60;lastMotionTime=now;
   if(ultra){const approach=(v,target)=>Math.abs(v-target)<.003?target:v+(target-v)*Math.min(1,dt*10),old=doorProgress,oldK=kitchenProgress,oldR=kitchenRightProgress;doorProgress=approach(doorProgress,openingStates.terrace?1:0);kitchenProgress=approach(kitchenProgress,openingStates.kitchen?1:0);kitchenRightProgress=approach(kitchenRightProgress,openingStates.kitchenRight?1:0);for(const {b,mesh} of meshes){if(b.tag==='glasspaneRight'||b.tag==='glassframeRight'){mesh.position.x=-1.42*doorProgress;mesh.position.z=.035*doorProgress}if(b.tag==='kitchenbackSashLeft'||b.tag==='kitchenbackSashRight'){const left=b.tag==='kitchenbackSashLeft',progress=left?kitchenProgress:kitchenRightProgress,pivot=new T.Vector3(D.kitchen.window.x+D.kitchen.window.w*(left?1:3)/4,0,D.kitchen.back-.03),angle=(left?-1:1)*Math.PI*.43*progress;mesh.rotation.y=angle;mesh.position.copy(pivot.clone().sub(pivot.clone().applyAxisAngle(new T.Vector3(0,1,0),angle)))}}if(old!==doorProgress||oldK!==kitchenProgress||oldR!==kitchenRightProgress)siteRevision++;const changing=siteHandle?.update(l,dt);if(changing||doorProgress!==(openingStates.terrace?1:0)||kitchenProgress!==(openingStates.kitchen?1:0)||kitchenRightProgress!==(openingStates.kitchenRight?1:0)){markMotion();schedule()}}
-  sc.background.setHex(l.night?0x080d1c:l.soft?0xcdd6da:0xb7d2e5);
+  sc.background.setHex(l.night?0x080d1c:l.soft?0xcdd6da:0x3976b7);
   sc.environmentIntensity=l.night?.035:ultra?.40:.55;
   hemi.intensity=l.night?.11:l.soft?ultra?.63:1.1:ultra?.58:1.35;
   sun.intensity=l.power*(ultra?3.3:2.8);sun.color.setHex(ultra&&l.sun[1]<.35?0xffd6ac:0xfff2dc);
@@ -1370,7 +1430,7 @@ async function makeThree(ultra=false){
    const aperture=$('ultraFill')?.checked!==false,day=l.night?0:l.soft?.65:1;
    fill[0].intensity=aperture&&$('glazing').checked?day*2.4:0;fill[1].intensity=aperture&&$('context').checked?day*1.8:0;
    const lampPowers=[35,70,55,60,55];spots.forEach((p,i)=>p.intensity=l.fixtures?lampPowers[i]*(l.night?1.8:.55):0);pts.forEach(p=>p.intensity=l.fixtures?(l.night?7:2):0);
-   const key=[visibility,l.sun.map(x=>x.toFixed(5)).join(','),sun.castShadow,siteRevision,siteHandle?.group.visible].join('|');
+   const key=[visibility,l.sun.map(x=>x.toFixed(5)).join(','),sun.castShadow,siteRevision,siteHandle?.group.visible,terraceExisting].join('|');
    if(key!==lastShadowKey){renderer.shadowMap.needsUpdate=true;lastShadowKey=key;shadowUpdates++}
   }else pts.forEach(p=>p.intensity=l.fixtures?(l.night?24:10):0);
   renderer.toneMappingExposure=l.exposure;if(composer)renderUltra();else renderer.render(sc,cam);
@@ -1434,7 +1494,7 @@ $('labBench').onclick=async()=>{
  catch(e){status('Benchmark failed · '+e.message)}
  finally{setView(current);eyePreset=oldEye;atPreset=oldAt;interiorView=oldInterior;yaw=oldYaw;pitch=oldPitch;dist=oldDist;target=oldTarget;hideHero();render();labBusy=false;$('labBench').disabled=false;$('labEngine').disabled=false;$('labRes').disabled=false}
 };
-let startupEngine=null;window.houseStudio={stairAudit:validateStairPlan,geometryAudit:()=>siteRuntime?.geometryAudit()||null,finishAudit:()=>siteRuntime?.finishAudit()||null,detailAudit:()=>siteRuntime?.detailAudit()||null,openingAudit:()=>adapter?.openingAudit?.()||[],getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},availableOpenings:[...loadedOpenings],renderSerial,lastRenderedCamera,siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
+let startupEngine=null;window.houseStudio={stairAudit:validateStairPlan,geometryAudit:()=>siteRuntime?.geometryAudit()||null,finishAudit:()=>siteRuntime?.finishAudit()||null,detailAudit:()=>siteRuntime?.detailAudit()||null,terraceAudit:()=>({existing:terraceExisting,proposed:objects.filter(o=>['extKitchen','extScreen','extRoof'].includes(o.tag)).length,fittings:objects.filter(o=>o.tag==='extFittings').length,skirting:objects.filter(o=>o.tag==='extSkirting').length}),openingAudit:()=>adapter?.openingAudit?.()||[],getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},availableOpenings:[...loadedOpenings],renderSerial,lastRenderedCamera,siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
 
 
 /* UI composition: move the original controls rather than cloning or rebinding them. */
@@ -1499,10 +1559,10 @@ function mountStudio(){
  field(tools,'labRes','Quality');for(const o of $('labRes').options)o.textContent=({1920:'HD · 1920',2560:'High · 2560',3840:'4K · 3840',5120:'5K · 5120'})[o.value];
  const actions=el('div','studio-top-actions',top);move(actions,'labSave');$('labSave').textContent='Snapshot';$('labSave').classList.add('studio-primary');$('labSave').title='Render and save a native high-resolution PNG (plan: SVG)';
  const workspace=el('main','studio-workspace inspector-closed',app),nav=el('nav','studio-nav',workspace);nav.id='studioNav';nav.setAttribute('aria-label','Saved camera views');el('div','studio-nav-heading',nav,'Saved views');
- const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>setWalkPlace(name,p,at,h));b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
+ const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>{if(name==='Outdoor kitchen'&&terraceExisting)setTerraceExisting(false);setWalkPlace(name,p,at,h)});b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
  const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.1,-20.6),sitePoint(4.6,-20.6,1.3)]])addPlace(interior,name,p,at);
  const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(7.10,-7.65),sitePoint(5.2,-6.5,2.7),3.5);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
- const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[2.7,1.4,5.2],0],['Outdoor kitchen',[1.7,0,12.5],[4.8,1.1,12.5],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
+ const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');const eastRef=button(exterior,'Terrace · east reference',terracePhotoView);eastRef.dataset.place='Terrace · east reference';eastRef.dataset.needsSite='true';eastRef.disabled=!siteReady;for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[2.7,1.4,5.2],0],['Outdoor kitchen',[1.7,0,12.5],[4.8,1.1,12.5],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
  const overview=el('div','studio-nav-group',nav);el('h2','',overview,'Overview');['whole','siteTop','siteSide'].forEach(k=>viewButton(overview,k));const more=el('details','studio-nav-group studio-details',nav);el('summary','',more,'Detail views');['living','wide','kitchen','dining','niche','tv','glass','porch','outKitchen','garden','detail','sofaDetail','chairDetail'].forEach(k=>viewButton(more,k));
  const stage=el('section','studio-stage',workspace);stage.setAttribute('aria-label','House viewport');move(stage,'viewport');
  const vp=$('viewport');vp.setAttribute('aria-label','Interactive 3D house model');
@@ -1522,8 +1582,9 @@ function mountStudio(){
  let p=section(panes.scene,'Visibility');['walls','glazing','context','ceiling','stoolsVisible','outVisible','outRoofs','outWalls','outStool','outOpen'].forEach(id=>field(p,id,({walls:'TV wall',glazing:'Glass & terrace',context:'Kitchen',ceiling:'Ceiling in room views',stoolsVisible:'Kitchen stools',outVisible:'Exterior',outRoofs:'Pergola & canopy',outWalls:'Exterior walls',outStool:'Optional outdoor stool',outOpen:'Right sliding door open'})[id]));
  p=section(panes.scene,'Furniture');field(p,'tvsize','TV size');field(p,'diningLength','Dining table');field(p,'chairsOut','Pull chairs out');
  p=disclosure(panes.scene,'Floating oak console');p.append(consolePanel);
+ p=section(panes.scene,'Terrace state');const terraceState=button(p,'Planned terrace',()=>setTerraceExisting(!terraceExisting),'terraceExisting');terraceState.setAttribute('aria-pressed','false');el('p','',p,'Existing hides unbuilt pergola, screen and outdoor kitchen. Planned restores the design. East reference opens the photo-matched camera.');
  p=disclosure(panes.scene,'Pergola & outdoor kitchen');['pw','pg','kw','kg','copyPK','preset42','outSolid'].forEach(id=>field(p,id));const slat=$('slatReadout');p.append(slat);for(const n of outNotes)if(n.textContent.includes('Porch 510'))p.append(n);
- p=disclosure(panes.scene,'Model accuracy & sources');el('p','',p,'V26 interior and V10 site assets; ground(3).pdf, up(2).pdf and elev.pdf; actual stair photos IMG_8633–8638 and construction photos IMG_9221–9226. Stair levels and numbered plan geometry traced; white steel and 4 cm oak finish modeled. Niche depth/width traced from plan. Exterior update: the planting plan and your paving clarification are the basis for a shared mixed-format paving finish on parking, approach, steps, paths and terrace. Tile module sizes/colors and irregular limestone relief are procedural approximations, not supplier samples. Street continuation beyond the imported strip is illustrative; surveyed grades and lawn boundary are preserved. Linear outdoor kitchen retained at 260 cm, without the perpendicular bar. Detailed bed joinery, textiles, wardrobes, ceramic sanitary fixtures, shower hardware, skirting, door casings, lighting and existing V7 planting geometry are enhanced; bedroom and bathroom products, hardware, exact planting species at generic positions, and site registration remain partly provisional. Fixed/unidentified windows are not animated. Floor plan view remains the original main-room plan.');p.append(originalSpec);if(referenceDetails){referenceDetails.removeAttribute('style');referenceDetails.className='studio-disclosure';p.append(referenceDetails)}if(referenceNotes)p.append(referenceNotes);
+ p=disclosure(panes.scene,'Model accuracy & sources');el('p','',p,'V26 interior and V10 site assets; ground(3).pdf, up(2).pdf and elev.pdf; actual stair photos IMG_8633–8638 and construction photos IMG_9221–9226. Stair levels and numbered plan geometry traced; white steel and 4 cm oak finish modeled. Niche depth/width traced from plan. Exterior update: the planting plan and your paving clarification are the basis for a shared mixed-format paving finish on parking, approach, steps, paths and terrace. The east-facing terrace photo is used to calibrate the greige mottled tiles, light grout, cream textured plaster, matching skirting, outlet covers, sconce and the neighbor tree/roof context. Exact tile dimensions, electrical heights, camera pose and neighbor geometry remain visually estimated. The original photo is not published. Tile module sizes/colors and irregular limestone relief are procedural approximations, not supplier samples. Street continuation beyond the imported strip is illustrative; surveyed grades and lawn boundary are preserved. Linear outdoor kitchen retained at 260 cm, without the perpendicular bar. Detailed bed joinery, textiles, wardrobes, ceramic sanitary fixtures, shower hardware, skirting, door casings, lighting and existing V7 planting geometry are enhanced; bedroom and bathroom products, hardware, exact planting species at generic positions, and site registration remain partly provisional. Fixed/unidentified windows are not animated. Floor plan view remains the original main-room plan.');p.append(originalSpec);if(referenceDetails){referenceDetails.removeAttribute('style');referenceDetails.className='studio-disclosure';p.append(referenceDetails)}if(referenceNotes)p.append(referenceNotes);
  p=section(panes.light,'Lighting');field(p,'fixtures','Artificial lights');field(p,'shadows','Cast shadows');field(p,'exposure','Exposure');
  p=section(panes.light,'Sun & shade');field(p,'solarEnabled','Real sun position');field(p,'sunDate','Date');field(p,'sunTime','Local time');field(p,'sunTZ','Time zone');field(p,'summerSun','Season presets');const compass=$('outCompass').parentElement;p.append(compass);
  p=disclosure(panes.light,'Site orientation & wind');['sunBearing','sunLat','sunLon','windFrom'].forEach(id=>field(p,id));el('p','',p,'Wind is a direction indicator, not a live weather simulation.');
