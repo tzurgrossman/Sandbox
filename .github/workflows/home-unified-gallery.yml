@@ -26,6 +26,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/home-gallery-blender/blender-4.5.3-linux-x64.tar.xz
+          key: home-gallery-blender-4.5.3-linux-x64-975c58fc
       - name: Install pinned Blender and verify NumPy
         run: bash home-unified-v26/install-blender.sh
       - name: Test offline gallery controls
@@ -60,6 +64,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/home-gallery-blender/blender-4.5.3-linux-x64.tar.xz
+          key: home-gallery-blender-4.5.3-linux-x64-975c58fc
       - name: Install pinned Blender and verify NumPy
         run: bash home-unified-v26/install-blender.sh
       - name: Render pilot at full 6K framing and 512-sample ceiling
@@ -109,6 +117,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/home-gallery-blender/blender-4.5.3-linux-x64.tar.xz
+          key: home-gallery-blender-4.5.3-linux-x64-975c58fc
       - name: Install pinned Blender and verify NumPy
         run: bash home-unified-v26/install-blender.sh
       - name: Render overlapping 6K Cycles image tile
