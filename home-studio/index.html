@@ -468,7 +468,7 @@ const EX={x:.25,z:11.10,head:2.40,soffit:2.80};
 const EC={alu:'#f4efe4',wood:'#c79a65',wall:'#eeeae0',tile:'#c5bfb2',lawn:'#70904e',base:'#bfb19d',top:'#e3dccb',steel:'#a7b6be',dark:'#34454d',fridge:'#465d68'};
  // Reference round 01: real east-facing terrace construction photograph.
  // Preserve the designed pergola/kitchen as a separate state, not existing construction.
- let terraceExisting=false;
+ let terraceExisting=false,terraceBuildAudit={fittings:0,skirting:0,proposed:0};
  function setTerraceExisting(on){terraceExisting=!!on;const b=$('terraceExisting');if(b){b.setAttribute('aria-pressed',String(terraceExisting));b.textContent=terraceExisting?'Existing terrace':'Planned terrace';}changedExterior()}
  function terracePhotoView(){if(!$('outVisible').checked)$('outVisible').checked=true;if(!$('outWalls').checked)$('outWalls').checked=true;setTerraceExisting(true);setWalkPlace('Terrace · east reference',[1.15,0,8.40],[5.35,1.38,8.85],0);}
 
@@ -615,6 +615,7 @@ B('sidewall','#e5e3dc',0,-1.85,1.525,3.55,.20,3.05,3.9);
 kitchenSet();architectureDetails();
 objects=objects.filter(o=>o.tag!=='terrace');
 correctGlazing();buildExterior();
+terraceBuildAudit={fittings:objects.filter(o=>o.tag==='extFittings'&&o.v.length).length,skirting:objects.filter(o=>o.tag==='extSkirting'&&o.v.length).length,proposed:objects.filter(o=>['extKitchen','extScreen','extRoof'].includes(o.tag)&&o.v.length).length};
 let first=objects.length;sofa(D.main,true);for(let o of objects.slice(first))o.tag='mainsofa';sofa(D.small,false);diningSet();diningPendant();coffeeTable();
 for(let q of [D.main,D.small])softShadow(q.x+q.w/2,q.z+q.l/2,q.w*.83,q.l*.68,.24);
 softShadow(D.table.x,D.table.z,.68,.68,.19);softShadow(D.dining.x,D.dining.z,.80,D.dining.l*.66,.15);
@@ -1612,7 +1613,7 @@ $('labBench').onclick=async()=>{
  catch(e){status('Benchmark failed · '+e.message)}
  finally{setView(current);eyePreset=oldEye;atPreset=oldAt;interiorView=oldInterior;yaw=oldYaw;pitch=oldPitch;dist=oldDist;target=oldTarget;hideHero();render();labBusy=false;$('labBench').disabled=false;$('labEngine').disabled=false;$('labRes').disabled=false}
 };
-let startupEngine=null;window.houseStudio={stairAudit:validateStairPlan,geometryAudit:()=>siteRuntime?.geometryAudit()||null,finishAudit:()=>siteRuntime?.finishAudit()||null,detailAudit:()=>siteRuntime?.detailAudit()||null,terraceAudit:()=>({existing:terraceExisting,proposed:objects.filter(o=>['extKitchen','extScreen','extRoof'].includes(o.tag)).length,fittings:objects.filter(o=>o.tag==='extFittings').length,skirting:objects.filter(o=>o.tag==='extSkirting').length}),openingAudit:()=>adapter?.openingAudit?.()||[],getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},availableOpenings:[...loadedOpenings],renderSerial,lastRenderedCamera,siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
+let startupEngine=null;window.houseStudio={stairAudit:validateStairPlan,geometryAudit:()=>siteRuntime?.geometryAudit()||null,finishAudit:()=>siteRuntime?.finishAudit()||null,detailAudit:()=>siteRuntime?.detailAudit()||null,terraceAudit:()=>({existing:terraceExisting,...terraceBuildAudit,renderedFittingBatches:objects.filter(o=>o.tag==='extFittings'&&o.v.length).length,renderedSkirtingBatches:objects.filter(o=>o.tag==='extSkirting'&&o.v.length).length}),openingAudit:()=>adapter?.openingAudit?.()||[],getState:()=>({mode,position:walkPosition.slice(),yaw:walkYaw,level:walkFloorLevel,openingStates:{...openingStates},availableOpenings:[...loadedOpenings],renderSerial,lastRenderedCamera,siteReady,siteLoadError,engine:engineChoice,error:labError}),toggle:toggleOpening,walkPlace:setWalkPlace};window.renderLab={select:async c=>{if(startupEngine)await startupEngine;$('labEngine').value=c;await selectEngine();return engineChoice},view:v=>{setView(v);hideHero();render()},getState:()=>({engine:engineChoice,mode,error:labError,ready:!$('labEngine').disabled&&(adapter?.ready?adapter.ready():true),stats:adapter?.stats?.()||null,triangles:objects.reduce((n,o)=>n+o.v.length/33,0),canvas:engineChoice==='base'?canvas:activeCanvas})};
 
 
 /* UI composition: move the original controls rather than cloning or rebinding them. */
