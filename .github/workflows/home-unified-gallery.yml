@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/home-unified-gallery.yml'
       - 'home-unified-v26/gallery-build.mjs'
+      - 'home-unified-v26/install-blender.sh'
+      - 'home-unified-v26/stitch-gallery.py'
+      - 'home-unified-v26/gallery-ui-test.mjs'
 permissions:
   contents: read
 concurrency:
@@ -20,16 +23,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Blender and its Python dependency
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Blender and verify NumPy
+        run: bash home-unified-v26/install-blender.sh
+      - name: Test offline gallery controls
+        run: node home-unified-v26/gallery-ui-test.mjs
+      - name: Smoke render both lighting modes and validate overlapping tiles
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-          blender --background --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
-      - name: Smoke render both lighting modes
-        run: |
+          python -m pip install Pillow==11.3.0
           node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs living smoke day
           node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs living smoke evening
-  render:
+          for tile in 0 1 2 3; do
+            node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs living smoke day "$tile"
+          done
+          python home-unified-v26/stitch-gallery.py home-unified-v26/gallery-v26/.tiles /tmp/smoke-gallery --quality smoke --local --lights day --views living
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-smoke
+          path: home-unified-v26/gallery-v26/.work/*-smoke.png
+          include-hidden-files: true
+          retention-days: 7
+  pilot:
     needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -37,23 +53,71 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        view: [living, wide, kitchen, dining, niche, detail, sofaDetail, chairDetail, tv, glass, whole, porch, outKitchen, garden, siteTop, siteSide]
         light: [day, evening]
+        tile: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-      - name: Render 6K Cycles image
-        run: node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs ${{ matrix.view }} ultra ${{ matrix.light }}
+      - name: Install pinned Blender and verify NumPy
+        run: bash home-unified-v26/install-blender.sh
+      - name: Render pilot at full 6K framing and 512-sample ceiling
+        run: node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs living ultra ${{ matrix.light }} ${{ matrix.tile }}
       - uses: actions/upload-artifact@v4
         with:
-          name: unified-gallery-${{ matrix.light }}-${{ matrix.view }}
-          path: home-unified-v26/gallery-v26/${{ matrix.light }}/${{ matrix.view }}.png
+          name: unified-gallery-${{ matrix.light }}-living-${{ matrix.tile }}
+          path: home-unified-v26/gallery-v26/.tiles/ultra/${{ matrix.light }}/living-${{ matrix.tile }}.png
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+  pilot-check:
+    needs: pilot
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unified-gallery-*-living-*
+          path: /tmp/gallery-artifacts
+      - name: Stitch and validate full resolution pilot pair
+        run: |
+          python -m pip install Pillow==11.3.0
+          python home-unified-v26/stitch-gallery.py /tmp/gallery-artifacts /tmp/pilot-gallery --views living
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-6k-pilot
+          path: /tmp/pilot-gallery
+          if-no-files-found: error
+          retention-days: 7
+  render:
+    needs: pilot-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        view: [wide, kitchen, dining, niche, detail, sofaDetail, chairDetail, tv, glass, whole, porch, outKitchen, garden, siteTop, siteSide]
+        light: [day, evening]
+        tile: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Blender and verify NumPy
+        run: bash home-unified-v26/install-blender.sh
+      - name: Render overlapping 6K Cycles image tile
+        run: node --max-old-space-size=4096 home-unified-v26/gallery-build.mjs ${{ matrix.view }} ultra ${{ matrix.light }} ${{ matrix.tile }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-gallery-${{ matrix.light }}-${{ matrix.view }}-${{ matrix.tile }}
+          path: home-unified-v26/gallery-v26/.tiles/ultra/${{ matrix.light }}/${{ matrix.view }}-${{ matrix.tile }}.png
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
   publish:
@@ -68,18 +132,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm model source still matches the render build
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          for file in home-unified-v26/index.html home-unified-v26/gallery-build.mjs; do
+            test "$(git rev-parse "$GITHUB_SHA:$file")" = "$(git rev-parse "HEAD:$file")"
+          done
       - uses: actions/download-artifact@v4
         with:
           pattern: unified-gallery-*
           path: /tmp/gallery-artifacts
-      - name: Assemble and validate gallery
+      - name: Assemble and validate all 32 complete images
         run: |
-          for light in day evening; do
-            mkdir -p home-unified-v26/gallery-v26/$light
-            for view in living wide kitchen dining niche detail sofaDetail chairDetail tv glass whole porch outKitchen garden siteTop siteSide; do
-              cp "/tmp/gallery-artifacts/unified-gallery-$light-$view/$view.png" "home-unified-v26/gallery-v26/$light/$view.png"
-            done
-          done
+          python -m pip install Pillow==11.3.0
+          python home-unified-v26/stitch-gallery.py /tmp/gallery-artifacts home-unified-v26/gallery-v26
           node home-unified-v26/gallery-build.mjs manifest ultra
       - name: Publish completed images
         run: |
