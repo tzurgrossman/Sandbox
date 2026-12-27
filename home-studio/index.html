@@ -1349,6 +1349,7 @@ async function attachSite(T,sc,exteriorPalette){
  furnitureBounds.push({x:LX,z:LZ,w:.64,d:.60,y:.87,h:1.74});
 
 
+ {
  // Round 03: parents' bathroom from five construction photos. The latest photo evidence
  // supersedes the earlier generic brick pattern. Keep the V10 door/window apertures.
  const stoneCan=document.createElement('canvas');stoneCan.width=stoneCan.height=2048;const stc=stoneCan.getContext('2d'),simg=stc.createImageData(2048,2048);
@@ -1431,6 +1432,7 @@ async function attachSite(T,sc,exteriorPalette){
  for(const xx of [5.95,6.31])rounded('Master recessed closed oak cabinet door',sitePoint(xx,face)[0],midY,frontZ,.345,.88,.025,vanityOak,.004);
  // White switch plate on stone wall beside vanity.
  kidsBox('Master bathroom white switch cover',mx1-.022,face+.31,1.31,.020,.075,.105,white,.004);
+ }
  // Guest WC remains a WC only. No new shower or changed room layout.
  floor('Guest WC tile',5.98,-5.42,7.67,-7.00,.004,tile);
  const wc=sitePoint(6.40,-5.78,0);toilet(wc[0],0,wc[2]);rounded('Guest dual flush plate',wc[0],1.02,wc[2]-.28,.22,.14,.02,chrome,.006);
