@@ -887,7 +887,7 @@ async function makeBabylon(gpu){
  sc.imageProcessingConfiguration.toneMappingEnabled=true;sc.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
  // Optional IBL: light from a neutral stock environment, not measured house GI.
  try{const env=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',sc);sc.environmentTexture=env;}catch(e){}
- let list=[],meshes=[],cache=new Map();
+ sc.environmentTexture?.onLoadObservable?.addOnce(()=>{if(adapter&&engineChoice!=='base')schedule()});let list=[],meshes=[],cache=new Map();
  function tex(m){if(!cache.has(m)){let t=new B.DynamicTexture('texture'+m,materialMap(m),sc,true);t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=8;cache.set(m,t)}return cache.get(m)}
  function clear(){for(const x of meshes){shadows.removeShadowCaster(x.mesh);x.mesh.material?.dispose(false,false);x.mesh.dispose(false,false)}meshes=[]}
  return {name:gpu?'Babylon.js WebGPU':'Babylon.js WebGL2',render(state){
@@ -915,7 +915,7 @@ async function selectEngine(){
  const id=++switchId,choice=$('labEngine').value;labError='';if(adapter){try{adapter.dispose()}catch(_){}adapter=null}engineChoice='base';freshOverlay();baseRender();
  if(choice==='base'){status('Original V26 · ready');return}
  $('labEngine').disabled=true;$('labBench').disabled=true;status('Initializing '+choice+'…');
- try{let a=await (choice==='three'?makeThree():makeBabylon(choice==='gpu'));if(id!==switchId){a.dispose();return}adapter=a;engineChoice=choice;render();if(engineChoice===choice)status(a.name+' · ready');}
+ try{let a=await (choice==='three'?makeThree():makeBabylon(choice==='gpu'));if(id!==switchId){a.dispose();return}adapter=a;engineChoice=choice;render();for(let i=0;i<8&&engineChoice===choice;i++){await new Promise(requestAnimationFrame);render()}if(engineChoice===choice)status(a.name+' · ready');}
  catch(e){if(id===switchId)fallback(e)}
  finally{$('labEngine').disabled=false;$('labBench').disabled=false;}
 }
