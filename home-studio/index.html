@@ -478,6 +478,9 @@ function architectureDetails(){
    x=.25+x/100, z=5.30+(y+580)/100, height=zV6/100.
    V25 interior preserved; its old schematic terrace is removed. */
 const EX={x:.25,z:11.10,head:2.40,soffit:2.80};
+ // Single source of truth for the finished paved surfaces, in world metres.
+ const terraceFootprints={main:[EX.x,EX.x+5.10,EX.z-5.80,EX.z],kitchen:[EX.x+3.45,EX.x+5.10,EX.z,EX.z+2.60]};
+ const inTerraceRect=(x,z,r)=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3];
 const EC={alu:'#f4efe4',wood:'#c79a65',wall:'#eeeae0',tile:'#c5bfb2',lawn:'#70904e',base:'#bfb19d',top:'#e3dccb',steel:'#a7b6be',dark:'#34454d',fridge:'#465d68'};
  // Reference round 01: real east-facing terrace construction photograph.
  // Preserve the designed pergola/kitchen as a separate state, not existing construction.
@@ -548,7 +551,8 @@ function buildExterior(){
  EB('extKitchen','#71868d',5,444,174,106,3,47,3);
  // Rear screen remains continuous from -90 to +290, including when roofs are hidden.
  for(let y of [-90,3,141,279])EB('extScreen',c.alu,0,510,y,0,8,8,$('outRoofs').checked?294:280);
- for(let z=43;z+5<=280;z+=8)EB('extScreen',c.wood,3,510,-90,z,3,380,5);
+ // Timber is mounted on the inside face of the metal posts, not coplanar with them.
+ for(let z=43;z+5<=280;z+=8)EB('extScreen',c.wood,3,507,-90,z,3,380,5);
  if($('outRoofs').checked){
   EB('extRoof',c.alu,0,0,-580,280,510,10,14);EB('extRoof',c.alu,0,0,-100,280,510,10,14);
   EB('extRoof',c.alu,0,0,-570,280,8,470,14);EB('extRoof',c.alu,0,502,-570,280,8,470,14);
@@ -933,7 +937,7 @@ function installHouseWalking(){
 function setWalkPlace(name,p,at,h=0){if(name!=='Terrace · east reference'){if(['Terrace','Outdoor kitchen','Pergola'].includes(name))showPlannedTerrace();else if(terraceExisting)setTerraceExisting(false);}if(mode!=='walk')setView('walk');walkKeys.clear();walkPad.clear();walkVelocity=[0,0];walkTurn=0;walkFloorLevel=h;walkPosition=[p[0],h+1.65,p[2]];const d=sub(at,walkPosition);walkYaw=Math.atan2(d[0],d[2]);walkPitch=clamp(Math.atan2(d[1],Math.hypot(d[0],d[2])),-.65,.65);syncWalk();if($('housePlace'))$('housePlace').textContent=name;document.querySelectorAll('[data-place]').forEach(b=>b.classList.toggle('active',b.dataset.place===name));schedule()}
 function walkingGround(x,z,prior){
  if(prior<.5&&x>=-1.75&&x<=5.36&&z>=-3.57&&z<=5.30)return 0;
- if(prior<.5&&x>=.25&&x<=5.35&&z>=5.3&&z<=11.10)return 0;
+ if(prior<.5&&(inTerraceRect(x,z,terraceFootprints.main)||!terraceExisting&&inTerraceRect(x,z,terraceFootprints.kitchen)))return 0;
  if(siteRuntime){const h=siteRuntime.floor(x,z,prior);return Number.isFinite(h)?h:NaN}
  return NaN
 }
@@ -1089,7 +1093,7 @@ async function attachSite(T,sc,exteriorPalette){
  const bytes=new Uint8Array(parts.reduce((n,p)=>n+p.byteLength,0));let offset=0;for(const p of parts){bytes.set(new Uint8Array(p),offset);offset+=p.byteLength}if(bytes.length!==18004892)throw Error('V10 byte count mismatch');
  const gltf=await new GLTFLoader().parseAsync(bytes.buffer,'../model/');
  const group=new T.Group();group.name='V10 site and plan-derived rooms';sc.add(group);
- const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const facadeAudit={stoneReliefPanels:0,frontStoneBounds:[],frontEnvelopeRestored:false,projectingSills:0,skirtingSegments:0,boundaryScreenSections:0};const neighborhoodAudit={houses:0,streetLamps:0,trees:0,hedges:0,roadMarkings:0,sidewalks:0};const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0,neighborBranches:0,neighborLeaves:0,neighborRoof:0,kidsTub:0,kidsLaundry:0,kidsTilePanels:0,kidsPrivacyPanes:0,masterPrivacyPanes:0,masterNiche:0,masterGlass:0};const siteTextures=[],microMaps=new Map(),daylightFills=[];
+ const floors=[],buckets=new Map(),moving=[],glass=[],walls=[],lights=[],boundaryMeshes=[],furnitureBounds=[],guardSegments=[],finishAudit={paving:[],stone:[],road:[],gravel:[],lawn:[]};let streetMesh=null;const lawnMeshes=[],constructionLawnMeshes=[];const lawnAudit={sourceMeshes:0,clippedMeshes:0,removedTriangles:0,constructionTriangles:0,remainingOverlap:0,mainOverlap:0,plannedSamples:[]};const facadeAudit={stoneReliefPanels:0,frontStoneBounds:[],frontEnvelopeRestored:false,projectingSills:0,skirtingSegments:0,boundaryScreenSections:0};const neighborhoodAudit={houses:0,streetLamps:0,trees:0,hedges:0,roadMarkings:0,sidewalks:0};const plantingPositions=[],detailCounts={beds:0,wardrobes:0,basins:0,toilets:0,showers:0,doorFrames:0,skirting:0,plants:0,leaves:0,lights:0,neighborBranches:0,neighborLeaves:0,neighborRoof:0,kidsTub:0,kidsLaundry:0,kidsTilePanels:0,kidsPrivacyPanes:0,masterPrivacyPanes:0,masterNiche:0,masterGlass:0};const siteTextures=[],microMaps=new Map(),daylightFills=[];
  const sourceM=new T.Matrix4().makeRotationX(-Math.PI/2);sourceM.setPosition(-10.65,0,-9.41);
  const material=(c,r=.82)=>new T.MeshStandardMaterial({color:c,roughness:r,side:T.DoubleSide});
  const paint=material(0xe7e3da),oak=material(0xc1a580,.65),tile=material(0xd4c8b6),white=material(0xf2f0e9),frame=material(0x604b3a,.42);
@@ -1134,6 +1138,20 @@ async function attachSite(T,sc,exteriorPalette){
    if(isX)p.setX(i,p.getX(i)+sign*d);else p.setZ(i,p.getZ(i)+sign*d);
   }p.needsUpdate=true;plane.computeVertexNormals();const mesh=new T.Mesh(plane,mat);mesh.name=name+' · relief';mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);facadeAudit.stoneReliefPanels++;
  }
+ // Exact polygon clipping, not centroid filtering: no triangle can straddle a paved edge.
+ function splitLawnRect(geo,rect){
+  const g=geo.index?geo.toNonIndexed():geo.clone(),keys=Object.keys(g.attributes),attrs=keys.map(k=>g.attributes[k]),p=g.attributes.position,po=keys.indexOf('position'),outside=keys.map(()=>[]),inside=keys.map(()=>[]);let cut=0;
+  const vertex=i=>attrs.map(a=>Array.from({length:a.itemSize},(_,j)=>a.getComponent(i,j)));
+  function plane(poly,axis,edge,sign){const yes=[],no=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],d=sign*(a[po][axis]-edge),e=sign*(b[po][axis]-edge);(d>=0?yes:no).push(a);if((d>=0)!==(e>=0)){const t=d/(d-e),v=a.map((arr,k)=>arr.map((x,j)=>x+(b[k][j]-x)*t));v[po][axis]=edge;yes.push(v);no.push(v)}}return [yes,no]}
+  function emit(poly,target){for(let i=1;i+1<poly.length;i++)for(const v of [poly[0],poly[i],poly[i+1]])for(let k=0;k<keys.length;k++)for(const n of v[k])target[k].push(n);}
+  for(let i=0;i<p.count;i+=3){
+   const xs=[p.getX(i),p.getX(i+1),p.getX(i+2)],zs=[p.getZ(i),p.getZ(i+1),p.getZ(i+2)],tri=[vertex(i),vertex(i+1),vertex(i+2)];
+   if(Math.max(...xs)<=rect[0]||Math.min(...xs)>=rect[1]||Math.max(...zs)<=rect[2]||Math.min(...zs)>=rect[3]){emit(tri,outside);continue;}
+   let poly=tri;for(const [axis,edge,sign] of [[0,rect[0],1],[0,rect[1],-1],[2,rect[2],1],[2,rect[3],-1]]){if(poly.length<3)break;const [yes,no]=plane(poly,axis,edge,sign);emit(no,outside);poly=yes}if(poly.length>=3){emit(poly,inside);cut++}
+  }
+  function make(data){if(!data[po].length)return null;const o=new T.BufferGeometry();for(let k=0;k<keys.length;k++)o.setAttribute(keys[k],new T.Float32BufferAttribute(data[k],attrs[k].itemSize));o.computeBoundingBox();return o}
+  g.dispose();return {outside:make(outside),inside:make(inside),cut};
+ }
  function cutStairSlab(geo){
   const g=geo.index?geo.toNonIndexed():geo.clone(),attrs=Object.entries(g.attributes),p=g.attributes.position,values=Object.fromEntries(attrs.map(([k])=>[k,[]]));
   const rect=[3.30-10.65,6.49-10.65,4.32-9.41,8.08-9.41];
@@ -1162,7 +1180,8 @@ async function attachSite(T,sc,exteriorPalette){
   }
   // Photos establish full-height white railing above the stone bathroom roof.
   if(/^(?:Bath railing return|0[5-7][0-9] Rear stone terrace rail)/i.test(name)){geo.translate(0,-4.25,0);geo.scale(1,3.2,1);geo.translate(0,4.25,0);}
-  if(/^099 Lawn|grass blades inside/i.test(name))geo.translate(0,.17,0);
+  const isLawn=/^099 Lawn|grass blades inside/i.test(name);
+  if(isLawn)geo.translate(0,.167,0);
   if(!geo.attributes.normal)geo.computeVertexNormals();
   if(/^V7 plant /i.test(name)){geo.computeBoundingBox();const b=geo.boundingBox;plantingPositions.push({name,center:b.getCenter(new T.Vector3()),size:b.getSize(new T.Vector3()),base:b.min.y});}
 
@@ -1182,6 +1201,14 @@ async function attachSite(T,sc,exteriorPalette){
 
   const windowSpec=siteWindowSpecs.find(w=>name.startsWith(w[1]+' /'));const key=/White entrance door/i.test(name)&&leaf?'entry':/Service door/i.test(name)&&leaf?'service':/Bedroom slider/i.test(name)&&glazed?'master':/Upper rear balcony slider/i.test(name)&&glazed?'upper':windowSpec&&glazed?windowSpec[0]:null;if(windowSpec&&/mullion/i.test(name)||/^(Bedroom slider|Upper rear balcony slider) \/ mullion/i.test(name)){geo.dispose();continue}
   const ground=/^(00[1346789]|01[01]|02[89]|03[01]|098|099) |^street slope|^ramp |^front play gravel|^grade_/i.test(name);
+  if(isLawn){
+   lawnAudit.sourceMeshes++;
+   const first=splitLawnRect(geo,terraceFootprints.main);geo.dispose();first.inside?.dispose();lawnAudit.removedTriangles+=first.cut;
+   if(!first.outside)continue;
+   const second=splitLawnRect(first.outside,terraceFootprints.kitchen);first.outside.dispose();lawnAudit.removedTriangles+=second.cut;
+   function addLawn(g,temporary){if(!g)return;const mesh=new T.Mesh(g,mat);mesh.name=name+(temporary?' · construction only':' · clipped paving edge');mesh.castShadow=!ground;mesh.receiveShadow=true;mesh.visible=!temporary||terraceExisting;group.add(mesh);(temporary?constructionLawnMeshes:lawnMeshes).push(mesh);if(ground)floors.push(mesh);lawnAudit.clippedMeshes++;if(temporary)lawnAudit.constructionTriangles+=g.attributes.position.count/3;}
+   addLawn(second.outside,false);addLawn(second.inside,true);continue;
+  }
   if(key||glazed||ground||/^01[23] /i.test(name)){
    const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.castShadow=!glazed;mesh.receiveShadow=!glazed;group.add(mesh);if(ground)floors.push(mesh);if(kind==='road')streetMesh=mesh;if(glazed)glass.push(mesh);if(/^01[23] /i.test(name))boundaryMeshes.push(mesh);
    if(key){geo.computeBoundingBox();const b=geo.boundingBox;
@@ -1685,10 +1712,15 @@ pivot.position.set(p[0]-(horizontal?width/2:0),h,p[2]-(horizontal?0:width/2));gr
   const hits=frontProbe.intersectObjects(group.children,true);apertureSamples.push({x,clear:!hits.some(h=>h.object.material?.name==='House Studio · stone')});
  }
  facadeAudit.frontVisibility=frontSamples;facadeAudit.apertureVisibility=apertureSamples;
- return {group,glass,count:originals.length,finishAudit:()=>Object.fromEntries(Object.entries(finishAudit).map(([k,v])=>[k,v.slice()])),detailAudit:()=>({...detailCounts,daylightFills:daylightFills.length,directionalDownlights:lights.filter(l=>l.isSpotLight).length,sharedMicroMaps:microMaps.size,neighborhood:{...neighborhoodAudit},facade:{...facadeAudit},kidsBath:{...kidsBathAudit}}),geometryAudit(){const treadResults=stairPlan.map(st=>{const p=st.poly.reduce((a,b)=>[a[0]+b[0]/st.poly.length,a[1]+b[1]/st.poly.length],[0,0]),q=sitePoint(p[0],p[1],stairElevation(st.n));ray.set(new T.Vector3(q[0],q[1]+.045,q[2]),down);ray.far=.09;const hit=ray.intersectObjects(floors,false).find(h=>h.object.name==='Stair '+st.n+' oak surface');return {n:st.n,y:hit?.point.y??null,expected:q[1]}});return {treads:treadResults,nicheMeshes:group.children.filter(o=>/^Entrance niche/.test(o.name)).length,openingCount:moving.length,masterGlass:group.children.filter(o=>o.name==='Master shower fixed clear glass 900x2400').map(o=>({width:o.geometry.parameters.depth,height:o.geometry.parameters.height,thickness:o.geometry.parameters.width,center:o.position.toArray()}))}},openingMeshes(){return moving.map(m=>({key:m.key,obj:m.obj}))},openingAudit(){return moving.map(m=>({key:m.key,progress:m.v,position:m.obj.position.toArray(),rotation:m.obj.rotation.y,kind:m.angle?'hinge':'slide'}))},
- floor(x,z,h){ray.set(new T.Vector3(x,h+.33,z),down);ray.far=1.15;for(const hit of ray.intersectObjects(floors,false))if(hit.point.y<=h+.33&&hit.point.y>=h-.7&&(!hit.face||Math.abs(hit.face.normal.y)>.35))return hit.point.y;return NaN},
+ function terraceGroundAudit(){
+  group.updateMatrixWorld(true);const samples=[],probe=new T.Raycaster();
+  for(const [name,r] of Object.entries(terraceFootprints))for(let x=r[0]+.08;x<r[1]-.03;x+=.20)for(let z=r[2]+.08;z<r[3]-.03;z+=.20){probe.set(new T.Vector3(x,.45,z),new T.Vector3(0,-1,0));probe.far=.70;const hits=probe.intersectObjects([...lawnMeshes,...constructionLawnMeshes.filter(m=>m.visible)],false);if(hits.length)samples.push({name,x,z,mesh:hits[0].object.name})}
+  return {...lawnAudit,existing:terraceExisting,remainingOverlap:samples.filter(s=>s.name==='kitchen').length,mainOverlap:samples.filter(s=>s.name==='main').length,plannedSamples:samples.slice(0,20),constructionVisible:constructionLawnMeshes.filter(m=>m.visible).length};
+ }
+ return {group,glass,count:originals.length,finishAudit:()=>Object.fromEntries(Object.entries(finishAudit).map(([k,v])=>[k,v.slice()])),detailAudit:()=>({...detailCounts,daylightFills:daylightFills.length,directionalDownlights:lights.filter(l=>l.isSpotLight).length,sharedMicroMaps:microMaps.size,neighborhood:{...neighborhoodAudit},facade:{...facadeAudit},kidsBath:{...kidsBathAudit},terraceGround:terraceGroundAudit()}),geometryAudit(){const treadResults=stairPlan.map(st=>{const p=st.poly.reduce((a,b)=>[a[0]+b[0]/st.poly.length,a[1]+b[1]/st.poly.length],[0,0]),q=sitePoint(p[0],p[1],stairElevation(st.n));ray.set(new T.Vector3(q[0],q[1]+.045,q[2]),down);ray.far=.09;const hit=ray.intersectObjects(floors,false).find(h=>h.object.name==='Stair '+st.n+' oak surface');return {n:st.n,y:hit?.point.y??null,expected:q[1]}});return {treads:treadResults,nicheMeshes:group.children.filter(o=>/^Entrance niche/.test(o.name)).length,openingCount:moving.length,masterGlass:group.children.filter(o=>o.name==='Master shower fixed clear glass 900x2400').map(o=>({width:o.geometry.parameters.depth,height:o.geometry.parameters.height,thickness:o.geometry.parameters.width,center:o.position.toArray()}))}},openingMeshes(){return moving.map(m=>({key:m.key,obj:m.obj}))},openingAudit(){return moving.map(m=>({key:m.key,progress:m.v,position:m.obj.position.toArray(),rotation:m.obj.rotation.y,kind:m.angle?'hinge':'slide'}))},
+ floor(x,z,h){ray.set(new T.Vector3(x,h+.33,z),down);ray.far=1.15;for(const hit of ray.intersectObjects(floors,false))if(hit.object.visible&&hit.point.y<=h+.33&&hit.point.y>=h-.7&&(!hit.face||Math.abs(hit.face.normal.y)>.35))return hit.point.y;return NaN},
  blocked(x,z,h,fx,fz){for(const w of walls){if(Math.abs(w.h-h)>.3)continue;const before=w.horizontal?fz:fx,after=w.horizontal?z:x,along=w.horizontal?x:z;if((before-w.pos)*(after-w.pos)<=0&&along>w.lo-.11&&along<w.hi+.11)return true}const dx=x-fx,dz=z-fz,len=Math.hypot(dx,dz);if(len<1e-7)return false;for(const g of guardSegments){const [ax,ay,az]=g.a,[bx,by,bz]=g.b,ux=bx-ax,uz=bz-az,det=dx*uz-dz*ux;if(Math.abs(det)<1e-9)continue;const t=((ax-fx)*uz-(az-fz)*ux)/det,k=((ax-fx)*dz-(az-fz)*dx)/det;if(t>=0&&t<=1&&k>=0&&k<=1&&Math.abs(h-(ay+(by-ay)*k))<.35)return true}for(const d of tracedDoors){if(openingStates[d.key]||Math.abs(h-d.h)>.3)continue;const before=d.horizontal?fz:fx,after=d.horizontal?z:x,plane=d.horizontal?d.p[2]:d.p[0],along=d.horizontal?x:z,center=d.horizontal?d.p[0]:d.p[2];if((before-plane)*(after-plane)<=0&&Math.abs(along-center)<d.width/2+.06)return true}for(const b of furnitureBounds){if(h<b.y-b.h/2-.2||h>b.y+b.h/2)continue;const inside=(a,c)=>Math.abs(a-b.x)<b.w/2+.13&&Math.abs(c-b.z)<b.d/2+.13;if(!inside(fx,fz)&&inside(x,z))return true}collisionRay.set(new T.Vector3(fx,h+1.05,fz),new T.Vector3(dx/len,0,dz/len));collisionRay.far=len+.08;const block=collisionRay.intersectObjects(boundaryMeshes,false).find(hit=>hit.distance>.005);if(block)return true;for(const [key,p] of Object.entries(openingPositions)){if(openingStates[key]||!['entry','service','master','upper'].includes(key)||Math.abs(p[1]-h-1.1)>1)continue;const along=key==='service'?z:x,before=key==='service'?fx:fz,after=key==='service'?x:z,plane=key==='service'?p[0]:p[2];if((before-plane)*(after-plane)<=0&&Math.abs(along-(key==='service'?p[2]:p[0]))<.65)return true}return false},
- update(l,dt){group.visible=$('outVisible').checked||mode==='walk';for(const light of lights)light.intensity=l.fixtures?(light.isSpotLight?(light.name==='Kids ceiling directional downlight'?(l.night?135:68):(l.night?45:7)):(l.night?27:3)):0;for(const light of daylightFills)light.intensity=l.night||$('ultraFill')?.checked===false?0:l.soft?.55:.85;reedGlass.emissiveIntensity=l.night?.015:.15;for(const o of group.children)if(o.name==='Kids vanity globe light'||o.name==='Master vertical vanity light')o.material.emissiveIntensity=l.fixtures?(l.night?1.6:.8):0;for(const o of group.children)if(o.name==='Ceiling downlight diffuser')o.material.emissiveIntensity=l.fixtures?(l.night?1.4:.35):0;let changing=false;for(const m of moving){const target=openingStates[m.key]?1:0,old=m.v;m.v+=(target-m.v)*Math.min(1,dt*10);if(Math.abs(target-m.v)<.003)m.v=target;if(m.angle)m.obj.rotation.y=m.angle*m.v;else m.obj.position[m.axis||'x']=m.base[m.axis||'x']+m.delta*m.v;if(Math.abs(old-m.v)>.0001){changing=true;siteRevision++}}return changing},
+ update(l,dt){group.visible=$('outVisible').checked||mode==='walk';for(const m of constructionLawnMeshes)m.visible=terraceExisting;for(const light of lights)light.intensity=l.fixtures?(light.isSpotLight?(light.name==='Kids ceiling directional downlight'?(l.night?135:68):(l.night?45:7)):(l.night?27:3)):0;for(const light of daylightFills)light.intensity=l.night||$('ultraFill')?.checked===false?0:l.soft?.55:.85;reedGlass.emissiveIntensity=l.night?.015:.15;for(const o of group.children)if(o.name==='Kids vanity globe light'||o.name==='Master vertical vanity light')o.material.emissiveIntensity=l.fixtures?(l.night?1.6:.8):0;for(const o of group.children)if(o.name==='Ceiling downlight diffuser')o.material.emissiveIntensity=l.fixtures?(l.night?1.4:.35):0;let changing=false;for(const m of moving){const target=openingStates[m.key]?1:0,old=m.v;m.v+=(target-m.v)*Math.min(1,dt*10);if(Math.abs(target-m.v)<.003)m.v=target;if(m.angle)m.obj.rotation.y=m.angle*m.v;else m.obj.position[m.axis||'x']=m.base[m.axis||'x']+m.delta*m.v;if(Math.abs(old-m.v)>.0001){changing=true;siteRevision++}}return changing},
  dispose(){sc.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material)&&!o.material.name.startsWith('House Studio · '))o.material.dispose()});for(const t of siteTextures)t.dispose()}}
 }
 
@@ -1937,7 +1969,7 @@ function mountStudio(){
  const pretty={orbit:'Orbit',walk:'Walk',plan:'Floor plan',living:'Living room',wide:'Wide interior',kitchen:'Kitchen',dining:'Dining room',niche:'Dining niche',tv:'TV wall',glass:'Sliding doors',detail:'Furniture detail',sofaDetail:'Sofa detail',chairDetail:'Chair detail',whole:'Whole house',porch:'Terrace',outKitchen:'Outdoor kitchen',garden:'Garden',siteTop:'Overhead',siteSide:'Side view'};
  const app=el('div','',document.body);app.id='studioApp';
  const top=el('header','studio-top',app);top.style.display='flex';
- const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R13');
+ const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R16 hotfix');
  const tools=el('div','studio-tools',top),navModes=el('div','studio-segment',tools);navModes.setAttribute('role','group');navModes.setAttribute('aria-label','Navigation mode');
  function viewButton(parent,key){const b=originalButtons.get(key);if(!b)throw Error('Missing camera '+key);b.textContent=pretty[key];b.setAttribute('aria-label',pretty[key]);parent.append(b);return b}
  for(const k of ['orbit','walk','plan'])viewButton(navModes,k);
