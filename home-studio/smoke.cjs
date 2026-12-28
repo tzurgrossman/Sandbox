@@ -23,11 +23,31 @@ for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
   await page.locator('#terracePanelCount').selectOption(String(count));
   await page.waitForFunction(({count,west,middle})=>{const a=window.houseStudio.openingAudit().find(x=>x.key==='terrace');return a&&Math.abs(a.panelCount-count)<.001&&Math.abs(a.offset-west)<.002&&Math.abs(a.middleOffset-middle)<.002},{count,west,middle},{timeout:60000});
   const a=await page.evaluate(()=>window.houseStudio.openingAudit().find(x=>x.key==='terrace'));
-  assert.equal(a.direction,'west-to-east');assert.ok(Math.abs(a.clearWidth-(count===0?.024:count===1?1.449:2.889))<.003);
+  assert.equal(a.direction,'west-to-east');assert.ok(Math.abs(a.clearWidth-(count===0?0:count===1?1.385:2.825))<.003);
   results.push({check:'living room slider '+count+' panels eastward',a});
  }
 
  await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:180000});state=await page.evaluate(()=>window.houseStudio.getState());assert.equal(state.siteReady,true,state.siteLoadError||'site unavailable');results.push({check:'V10 site geometry loaded',stats:await page.evaluate(()=>window.renderLab.getState().stats)});
+ // Audit physical geometry, including imported V10 meshes, after the site is loaded.
+ for(const count of [0,1,2]){
+  await page.evaluate(n=>window.houseStudio.setTerracePanelCount(n),count);
+  await page.waitForFunction(n=>Math.abs(window.houseStudio.openingAudit().find(x=>x.key==='terrace').panelCount-n)<.001,count,{timeout:60000});
+  const g=await page.evaluate(()=>window.houseStudio.terraceGeometryAudit());assert.ok(g,'Missing physical slider audit');assert.equal(g.hits.length,0,JSON.stringify(g.hits.slice(0,12)));for(const part of g.sashOffsets)assert.ok(Math.abs(part.offset-(part.tag.endsWith('West')?(count===0?0:count===1?1.425:2.865):(count===2?1.44:0)))<.002,'Sash component failed to move '+part.tag);
+  results.push({check:'physical unobstructed slider '+count,g});
+  // Real keyboard traversal: west passage opens for one or two panels, middle only for two.
+  for(const x of [1.0,2.4]){
+   await page.evaluate(x=>window.houseStudio.walkPlace('Slider regression',[x,1.65,5.08],[x,1.65,6.0]),x);
+   await page.locator('body').evaluate(el=>el.focus());
+   for(let j=0;j<7;j++)await page.keyboard.press('ArrowUp');
+   const pos=await page.evaluate(()=>window.houseStudio.getState().position);
+   const allowed=count===2||(count===1&&x===1);
+   assert.equal(pos[2]>5.15,allowed,'Collision disagrees with slider state '+count+' at '+x+' position '+pos);
+  }
+  await page.evaluate(()=>window.houseStudio.walkPlace('Slider regression view',[2.6,1.65,2.6],[2.6,1.2,5.15]));
+  await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.lastRenderedCamera&&s.position.every((x,i)=>Math.abs(x-s.lastRenderedCamera.eye[i])<.001)},{},{timeout:60000});
+  const raw=await page.evaluate(()=>window.renderLab.getState().canvas.toDataURL('image/png').split(',')[1]);fs.writeFileSync('house-studio-results/slider-'+count+'.png',Buffer.from(raw,'base64'));
+ }
+ await page.evaluate(()=>window.houseStudio.setTerracePanelCount(1));
  const finish=await page.evaluate(()=>window.houseStudio.finishAudit());assert.ok(finish.paving.some(n=>n.startsWith('003 Parking')),'Parking has no shared paving');for(const id of ['004','006','007','008','009'])assert.ok(finish.paving.some(n=>n.startsWith(id+' ')),'Missing paving '+id);assert.ok(finish.stone.some(n=>n.startsWith('Front stone wrap')),'Front wall lacks stone finish');assert.ok(finish.stone.some(n=>n.startsWith('Bath south stone')),'Rear bath lacks stone finish');assert.ok(finish.road.some(n=>n.startsWith('street slope')),'Missing road finish');assert.ok(finish.gravel.some(n=>n.startsWith('front play gravel')),'Missing gravel finish');results.push({check:'named V10 exterior finishes',finish});
  const detail=await page.evaluate(()=>window.houseStudio.detailAudit());assert.equal(detail.beds,4);assert.equal(detail.wardrobes,4);assert.equal(detail.basins,4);assert.equal(detail.toilets,4);assert.equal(detail.showers,2);assert.equal(detail.kidsTub,1);assert.equal(detail.kidsLaundry,2);assert.equal(detail.kidsPrivacyPanes,4);assert.equal(detail.masterPrivacyPanes,1);assert.equal(detail.masterNiche,1);assert.equal(detail.masterGlass,1);assert.ok(detail.kidsTilePanels>=10);assert.ok(detail.doorFrames>=12);assert.ok(detail.skirting>=35);assert.ok(detail.plants>=60);assert.equal(detail.leaves,detail.plants*64);assert.ok(detail.lights>=10);results.push({check:'upscaled rooms, hardware, lights and existing planting positions',detail});
  const stairs=await page.evaluate(()=>window.houseStudio.stairAudit());assert.equal(stairs.count,20);assert.ok(Math.abs(stairs.rise-3.5)<.001);assert.ok(Math.abs(stairs.landing10-1.75)<.001);assert.ok(Math.abs(stairs.landing17-2.975)<.001);assert.ok(stairs.areas.every(a=>a>.27));results.push({check:'numbered staircase dimensions',stairs});
