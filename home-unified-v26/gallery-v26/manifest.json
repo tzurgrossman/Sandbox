@@ -1,0 +1,167 @@
+{
+  "version": 26,
+  "renderer": "Blender Cycles",
+  "configuration": "V26 default, day and evening",
+  "views": {
+    "day/living": {
+      "file": "day/living.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/wide": {
+      "file": "day/wide.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/kitchen": {
+      "file": "day/kitchen.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/dining": {
+      "file": "day/dining.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/niche": {
+      "file": "day/niche.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/detail": {
+      "file": "day/detail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/sofaDetail": {
+      "file": "day/sofaDetail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/chairDetail": {
+      "file": "day/chairDetail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/tv": {
+      "file": "day/tv.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/glass": {
+      "file": "day/glass.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/whole": {
+      "file": "day/whole.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/porch": {
+      "file": "day/porch.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/outKitchen": {
+      "file": "day/outKitchen.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/garden": {
+      "file": "day/garden.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/siteTop": {
+      "file": "day/siteTop.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "day/siteSide": {
+      "file": "day/siteSide.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/living": {
+      "file": "evening/living.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/wide": {
+      "file": "evening/wide.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/kitchen": {
+      "file": "evening/kitchen.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/dining": {
+      "file": "evening/dining.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/niche": {
+      "file": "evening/niche.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/detail": {
+      "file": "evening/detail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/sofaDetail": {
+      "file": "evening/sofaDetail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/chairDetail": {
+      "file": "evening/chairDetail.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/tv": {
+      "file": "evening/tv.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/glass": {
+      "file": "evening/glass.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/whole": {
+      "file": "evening/whole.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/porch": {
+      "file": "evening/porch.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/outKitchen": {
+      "file": "evening/outKitchen.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/garden": {
+      "file": "evening/garden.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/siteTop": {
+      "file": "evening/siteTop.png",
+      "width": 6144,
+      "height": 3840
+    },
+    "evening/siteSide": {
+      "file": "evening/siteSide.png",
+      "width": 6144,
+      "height": 3840
+    }
+  }
+}
