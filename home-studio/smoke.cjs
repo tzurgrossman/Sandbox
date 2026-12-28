@@ -20,11 +20,12 @@ const {chromium}=require('playwright');const {PNG}=require('pngjs');const quick=
    const raw=await page.evaluate(()=>window.renderLab.getState().canvas.toDataURL('image/png').split(',')[1]),buf=Buffer.from(raw,'base64'),png=PNG.sync.read(buf),colors=new Set();for(let i=0;i<png.data.length;i+=524)colors.add((png.data[i]>>3)*1024+(png.data[i+1]>>3)*32+(png.data[i+2]>>3));assert.ok(colors.size>20,'Blank '+place);fs.writeFileSync('house-studio-results/'+place.replace(/[^a-zA-Z0-9]+/g,'-')+'.png',buf);results.push({check:place,colors:colors.size});console.log('QUICK PASS',place);
   }results.push({check:'neighborhood geometry',detail:d.neighborhood});assert.deepEqual(errors,[]);return;
  }
+ await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:180000});assert.ok(await page.evaluate(()=>window.houseStudio.getState().siteReady),'Site initialization failed');
  await page.locator('body').evaluate(el=>el.focus());await page.keyboard.press('ArrowLeft');await page.waitForFunction(y=>window.houseStudio.getState().yaw>y+.02,state.yaw,{timeout:30000});
  let left=await page.evaluate(()=>window.houseStudio.getState());assert.ok(left.yaw>state.yaw+.02,'Left must turn left');
  await page.keyboard.press('ArrowRight');await page.waitForFunction(y=>window.houseStudio.getState().yaw<y-.02,left.yaw,{timeout:30000});
  let right=await page.evaluate(()=>window.houseStudio.getState());assert.ok(right.yaw<left.yaw-.02,'Right must turn right');results.push({check:'left/right turn direction',left:left.yaw,right:right.yaw});
- const before=right.openingStates.terrace;await page.locator('#houseOpeningToggle').click();await page.waitForTimeout(800);let after=await page.evaluate(()=>window.houseStudio.getState());assert.equal(after.openingStates.terrace,!before);results.push({check:'terrace door toggle'});
+ const before=right.openingStates.terrace;await page.locator('#houseOpeningToggle').click({timeout:120000});await page.waitForTimeout(800);let after=await page.evaluate(()=>window.houseStudio.getState());assert.equal(after.openingStates.terrace,!before);results.push({check:'terrace door toggle'});
  // Verify both eastward travel distances and the two clear opening widths, not merely a toggle.
  await page.locator('#houseOpening').selectOption('terrace');
  for(const [count,west,middle] of [[0,0,0],[1,1.425,0],[2,2.865,1.44],[1,1.425,0]]){
