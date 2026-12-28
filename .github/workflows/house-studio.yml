@@ -5,10 +5,19 @@ on:
       - 'home-studio/**'
       - '.github/workflows/house-studio.yml'
   workflow_dispatch:
+    inputs:
+      views:
+        description: 'Pipe-separated saved views for the quick suite (blank uses defaults)'
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(startsWith(github.ref_name, 'home-studio-preview-') && github.event_name == 'push' && '["quick"]' || '["quick","full"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -16,14 +25,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Fail fast on JavaScript syntax
+        run: node home-studio/smoke.cjs --syntax-only
       - run: npm install --no-save playwright@1.51.1 pngjs@7.0.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-1.51.1-chromium
       - run: npx playwright install --with-deps chromium
-      - name: Test dedicated engine, movement and full site
+      - name: Targeted visual feedback or full release regression
+        env:
+          SUITE: ${{ matrix.suite }}
+          SMOKE_VIEWS: ${{ inputs.views }}
         run: |
           python3 -m http.server 8765 >/tmp/house-studio-http.log 2>&1 &
-          node home-studio/smoke.cjs
+          if [ "$SUITE" = quick ]; then
+            node home-studio/smoke.cjs --quick
+          else
+            node home-studio/smoke.cjs
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: house-studio-screenshots
+          name: ${{ matrix.suite == 'quick' && 'house-studio-quick-screenshots' || 'house-studio-screenshots' }}
           path: house-studio-results/
