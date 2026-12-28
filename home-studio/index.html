@@ -1235,7 +1235,7 @@ async function attachSite(T,sc,exteriorPalette){
   if(/^(Service window|Master bathroom west window) \/ glazing/i.test(name)){mat=reedGlass;geo.computeBoundingBox();const bb=geo.boundingBox,p=geo.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(p.getZ(i)-bb.min.z)/(bb.max.z-bb.min.z);uv[i*2+1]=(p.getY(i)-bb.min.y)/(bb.max.y-bb.min.y);}geo.setAttribute('uv',new T.BufferAttribute(uv,2));if(/^Master bathroom/i.test(name))detailCounts.masterPrivacyPanes++;else detailCounts.kidsPrivacyPanes++;}
 
   const tiltKey=glazed?(/^Service window \/ glazing/i.test(name)?'kidsBathTilt':/^Master bathroom west window \/ glazing/i.test(name)?'masterBathTilt':null):null;
-  const windowSpec=siteWindowSpecs.find(w=>name.startsWith(w[1]+' /'));const key=tiltKey||/White entrance door/i.test(name)&&leaf?'entry':/Service door/i.test(name)&&leaf?'service':/Bedroom slider/i.test(name)&&glazed?'master':/Upper rear balcony slider/i.test(name)&&glazed?'upper':windowSpec&&glazed?windowSpec[0]:null;if(windowSpec&&/mullion/i.test(name)||/^(Bedroom slider|Upper rear balcony slider) \/ mullion/i.test(name)){geo.dispose();continue}
+  const windowSpec=siteWindowSpecs.find(w=>name.startsWith(w[1]+' /'));const key=tiltKey||(/White entrance door/i.test(name)&&leaf?'entry':/Service door/i.test(name)&&leaf?'service':/Bedroom slider/i.test(name)&&glazed?'master':/Upper rear balcony slider/i.test(name)&&glazed?'upper':windowSpec&&glazed?windowSpec[0]:null);if(windowSpec&&/mullion/i.test(name)||/^(Bedroom slider|Upper rear balcony slider) \/ mullion/i.test(name)){geo.dispose();continue}
   const ground=/^(00[1346789]|01[01]|02[89]|03[01]|098|099) |^street slope|^ramp |^front play gravel|^grade_/i.test(name);
   if(isLawn){
    lawnAudit.sourceMeshes++;
@@ -1252,14 +1252,14 @@ async function attachSite(T,sc,exteriorPalette){
      // A-6/A-7: bottom-hinged, top opens inward. Use actual imported glass bounds,
      // not stale nominal opening dimensions. Keep the fixed outer window frame.
      const w=b.max.z-b.min.z,height=b.max.y-b.min.y,xx=(b.min.x+b.max.x)/2,zz=(b.min.z+b.max.z)/2,yy=b.min.y-.017;
-     const pivot=new T.Group();pivot.name=tiltKey+' bottom hinge';pivot.position.set(xx,yy,zz);group.add(pivot);
+     const sillX=b.max.x+.06,sillY=b.min.y-.046;const pivot=new T.Group();pivot.name=tiltKey+' bottom hinge';pivot.position.set(xx,yy,zz);group.add(pivot);
      geo.translate(-xx,-yy,-zz);pivot.add(mesh);
      const rail=.028,midY=height/2+.017;
      function tiltPart(label,x,y,z,ww,hh,dd){const f=new T.Mesh(new T.BoxGeometry(ww,hh,dd),kidsFrame);f.name=label;f.position.set(x,y,z);f.castShadow=true;f.receiveShadow=true;pivot.add(f);}
      for(const sign of [-1,1])tiltPart('Tilt sash vertical frame',0,midY,sign*(w/2+.012),.037,height+.04,rail);
      for(const y of [.006,height+.031])tiltPart('Tilt sash horizontal rail',0,y,0,.037,rail,w+.052);
      tiltPart('Tilt sash low-profile latch',.025,height+.006,0,.045,.035,.09);
-     const sill=new T.Mesh(new T.BoxGeometry(.12,.025,w+.075),tile);sill.name=tiltKey+' 120 mm interior sill';sill.position.set(b.max.x+.06,b.min.y-.046,zz);sill.receiveShadow=true;group.add(sill);
+     const sill=new T.Mesh(new T.BoxGeometry(.12,.025,w+.075),tile);sill.name=tiltKey+' 120 mm interior sill';sill.position.set(sillX,sillY,zz);sill.receiveShadow=true;group.add(sill);
      openingPositions[key]=[xx,yy+height/2,zz];moving.push({key,obj:pivot,base:pivot.position.clone(),angle:-Math.PI/12,angleAxis:'z',v:0});loadedOpenings.add(key);
     }else if(key==='entry'||key==='service'){
      const pivot=new T.Group();pivot.position.copy(b.min);geo.translate(-b.min.x,-b.min.y,-b.min.z);group.add(pivot);const width=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),alongX=b.max.x-b.min.x>b.max.z-b.min.z;
