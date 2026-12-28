@@ -1,38 +1,73 @@
 name: House Studio smoke
 on:
   push:
+    branches:
+      - main
+      - 'home-studio-*'
     paths:
       - 'home-studio/**'
+      - 'model/**'
       - '.github/workflows/house-studio.yml'
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Browser suite
+        type: choice
+        options: [quick, full]
+        default: quick
+      views:
+        description: 'Optional pipe-separated focused view names'
+        type: string
+        required: false
 permissions:
   contents: read
+concurrency:
+  group: house-studio-smoke-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 jobs:
   browser:
     strategy:
-      fail-fast: false
       matrix:
-        suite: [quick, full]
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.suite == 'full' && '["full"]' || '["quick"]') || github.ref_name == 'main' && '["full"]' || '["quick"]') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      HOUSE_STUDIO_QA_VIEWS: ${{ inputs.views }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            home-studio
+            model
+      - name: Fail fast on syntax
+        run: node home-studio/smoke.cjs --syntax-only
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node home-studio/smoke.cjs --syntax-only
-      - run: npm install --no-save playwright@1.51.1 pngjs@7.0.0
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-1.51.1-chromium
-      - run: npx playwright install --with-deps chromium
-      - name: Test dedicated engine, movement and full site
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: house-studio-${{ runner.os }}-${{ runner.arch }}-pw1.51.1-png7
+      - name: Install pinned browser tools
+        run: |
+          npm install --no-save --prefer-offline --no-audit --no-fund playwright@1.51.1 pngjs@7.0.0
+          npx playwright install chromium
+          chrome=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if ldd "$chrome" | grep 'not found'; then npx playwright install-deps chromium; fi
+      - name: Run browser suite
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
           python3 -m http.server 8765 >/tmp/house-studio-http.log 2>&1 &
-          if [ "${{ matrix.suite }}" = quick ]; then node home-studio/smoke.cjs --quick; else node home-studio/smoke.cjs; fi
+          if [ "$SUITE" = quick ]; then node home-studio/smoke.cjs --quick; else node home-studio/smoke.cjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: house-studio-${{ matrix.suite }}-screenshots
           path: house-studio-results/
+          compression-level: 0
+          retention-days: 7
