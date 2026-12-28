@@ -1,0 +1,45 @@
+name: Home Studio live exterior QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'home-studio/**'
+      - '.github/workflows/house-studio-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.51.1 pngjs@7.0.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-1.51.1-chromium
+      - run: npx playwright install --with-deps chromium
+      - name: Verify public deployment matches checked-out application
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsSL "https://tzurgrossman.github.io/Sandbox/home-studio/?qa=${GITHUB_SHA}-${i}" -o /tmp/home-studio-live.html && cmp -s /tmp/home-studio-live.html home-studio/index.html; then
+              echo "Public HTML byte-identical to tested commit"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Public site did not match commit"; exit 1
+      - name: Actual public site browser QA and exterior screenshots
+        env:
+          HOUSE_STUDIO_QA_URL: https://tzurgrossman.github.io/Sandbox/home-studio/
+          HOUSE_STUDIO_QA_RES: '1920'
+        run: node home-studio/smoke.cjs --quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-studio-live-exterior-screenshots
+          path: house-studio-results/
