@@ -1,13 +1,9 @@
 {
   "views": [
-    "Entrance niche",
-    "Corridor storage",
-    "Master wardrobe",
-    "Master bedroom",
-    "Guest WC",
     "Kids bath · doorway",
     "Kids bath · tub",
+    "Kids bath · vanity",
     "Parents bath · shower",
-    "Living room"
+    "Corridor storage"
   ]
 }
