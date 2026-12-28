@@ -991,7 +991,7 @@ function exteriorFinishForName(name){
  if(/^Front stone wrap|^Bath (east|west|south) stone/i.test(name))return 'stone';
  if(/^street slope/i.test(name))return 'road';
  if(/^front play gravel|^bicycle gravel/i.test(name))return 'gravel';
- if(/^(?:012 Ground-floor envelope|013 Upper-floor envelope|Entrance beam|Front boundary wall|West boundary wall|East boundary wall|Rear boundary wall)/i.test(name))return 'stucco';
+ if(/^(?:012 Ground-floor envelope|013 Upper occupied volume|0(?:16|19|20|24|25|26|27|32) |Entrance beam|Front boundary wall|West boundary wall|East boundary wall|Rear boundary wall)/i.test(name))return 'stucco';
  if(/^099 Lawn/i.test(name))return 'lawn';
  return null;
 }
@@ -1129,6 +1129,8 @@ async function attachSite(T,sc,exteriorPalette){
   if(/^012 Ground-floor envelope/i.test(name)){const clipped=subset(geo,(x,y,z)=>x<.24||z>5.4||y>=3.06);geo.dispose();if(!clipped)continue;geo=clipped}
   if(/^01[23] /i.test(name)){const clipped=cutStairSlab(geo);geo.dispose();geo=clipped}
   if(/^Front stone wrap/i.test(name))geo.translate(0,0,.8);
+  // Photos establish full-height white railing above the stone bathroom roof.
+  if(/^(?:Bath railing return|0[5-7][0-9] Rear stone terrace rail)/i.test(name)){geo.translate(0,-4.25,0);geo.scale(1,3.2,1);geo.translate(0,4.25,0);}
   if(/^099 Lawn|grass blades inside/i.test(name))geo.translate(0,.17,0);
   if(!geo.attributes.normal)geo.computeVertexNormals();
   if(/^V7 plant /i.test(name)){geo.computeBoundingBox();const b=geo.boundingBox;plantingPositions.push({name,center:b.getCenter(new T.Vector3()),size:b.getSize(new T.Vector3()),base:b.min.y});}
@@ -1139,7 +1141,7 @@ async function attachSite(T,sc,exteriorPalette){
   if(kind){mat.dispose();mat=exteriorPalette.get(kind);mapExteriorUV(T,geo,kind);(finishAudit[kind]??=[]).push(name);}
   const glazed=/glazing/i.test(name),leaf=/opaque leaf/i.test(name);
   if(glazed)mat=new T.MeshPhysicalMaterial({color:0xd5e3e5,transparent:true,opacity:.18,roughness:.12,metalness:0,depthWrite:false,clearcoat:.65,side:T.DoubleSide});
-  if(/^Entrance rail/i.test(name)||leaf&&/White entrance/i.test(name))mat=white;
+  if(/^(?:Entrance rail|Bath railing return|0[5-7][0-9] Rear stone terrace rail)/i.test(name)||leaf&&/White entrance/i.test(name))mat=white;
   if(/^(Service (door|window)|Master bathroom west window) \/ frame/i.test(name))mat=kidsFrame;
   if(/^(Service window|Master bathroom west window) \/ glazing/i.test(name)){mat=reedGlass;geo.computeBoundingBox();const bb=geo.boundingBox,p=geo.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(p.getZ(i)-bb.min.z)/(bb.max.z-bb.min.z);uv[i*2+1]=(p.getY(i)-bb.min.y)/(bb.max.y-bb.min.y);}geo.setAttribute('uv',new T.BufferAttribute(uv,2));if(/^Master bathroom/i.test(name))detailCounts.masterPrivacyPanes++;else detailCounts.kidsPrivacyPanes++;}
 
@@ -1183,7 +1185,7 @@ async function attachSite(T,sc,exteriorPalette){
   const surface=x=>{ray.set(new T.Vector3(x,4,z),down);return ray.intersectObject(streetMesh,false)[0]?.point.y};
   const y1=surface(x1),y2=surface(x2);
   if(Number.isFinite(y1)&&Number.isFinite(y2)){
-   const g=new T.BufferGeometry(),zz=b.min.z,depth=4.5;
+   const g=new T.BufferGeometry(),zz=b.min.z,depth=6.2;
    g.setAttribute('position',new T.Float32BufferAttribute([x1,y1-.012,zz,x2,y2-.012,zz,x2,y2-.042,zz-depth,x1,y1-.012,zz,x2,y2-.042,zz-depth,x1,y1-.042,zz-depth],3));g.computeVertexNormals();mapExteriorUV(T,g,'road');
    const m=new T.Mesh(g,exteriorPalette.get('road'));m.name='Illustrative street continuation';m.receiveShadow=true;group.add(m);finishAudit.road.push(m.name);
   }
@@ -1548,29 +1550,46 @@ async function attachSite(T,sc,exteriorPalette){
  const extraCrowns=[];function contextTree(x,z,y,h,r,olive=false){const top=y+h;limb([x,y,z],[x+.12,y+h*.43,z],r*.10,r*.064);
   for(let i=0;i<7;i++){const ang=i*6.283/7+nr()*.33,reach=r*(.48+nr()*.38),a=[x+.12,y+h*.43,z],b=[x+Math.cos(ang)*reach,y+h*(.72+nr()*.14),z+Math.sin(ang)*reach];limb(a,b,r*.046,r*.015);for(let k=0;k<3;k++){const th=ang+(k-1)*.7,q=[b[0]+Math.cos(th)*r*.32,b[1]+nr()*h*.20,b[2]+Math.sin(th)*r*.32];limb(b,q,r*.013,.008);extraCrowns.push({p:q,r:r*.42,olive});}}neighborhoodAudit.trees++;}
  function hedge(x,z,y,length,axis='x'){const n=Math.ceil(length/.55);for(let i=0;i<n;i++){const t=(i+.5)*length/n-length/2,p=[x+(axis==='x'?t:0),y+.73+nr()*.22,z+(axis==='z'?t:0)];extraCrowns.push({p,r:.68,olive:false,hedge:true});}neighborhoodAudit.hedges++;}
- if(streetMesh){const b=streetMesh.geometry.boundingBox,near=b.max.z,far=b.min.z-4.5,y=b.min.y-.025,mid=(near+far)/2,xmid=(b.min.x+b.max.x)/2;
+ if(streetMesh){const b=streetMesh.geometry.boundingBox,near=b.max.z,far=b.min.z-6.2,y=b.min.y-.025,mid=(b.min.z+far)/2,xmid=(b.min.x+b.max.x)/2;
+  // The original GLB frontage strip is 1.16 m wide, matching the sidewalk, not the carriageway.
+  const sidewalkCanvas=document.createElement('canvas');sidewalkCanvas.width=1024;sidewalkCanvas.height=512;const pc=sidewalkCanvas.getContext('2d');pc.fillStyle='#82766e';pc.fillRect(0,0,1024,512);
+  for(let j=0;j<10;j++)for(let i=-1;i<10;i++){const x=(i+(j%2)*.5)*102.4,y=j*51.2,k=62+Math.floor(nr()*22);pc.fillStyle='rgb('+[k+13,k+6,k].join(',')+')';pc.fillRect(x+1.2,y+1.2,100,48.8);pc.fillStyle='rgba(255,255,255,.07)';pc.fillRect(x+2,y+2,98,1);}
+  const st=new T.CanvasTexture(sidewalkCanvas);st.wrapS=st.wrapT=T.RepeatWrapping;st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;siteTextures.push(st);streetMesh.material=new T.MeshStandardMaterial({map:st,roughness:.91,side:T.DoubleSide});const pos=streetMesh.geometry.attributes.position,uv=new Float32Array(pos.count*2);for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)/2;uv[i*2+1]=pos.getZ(i);}streetMesh.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+  const streetRay=new T.Raycaster(),down=new T.Vector3(0,-1,0);streetMesh.updateMatrixWorld(true);function frontageHeight(x){streetRay.set(new T.Vector3(Math.max(b.min.x+.04,Math.min(b.max.x-.04,x)),4,(near+b.min.z)/2),down);return streetRay.intersectObject(streetMesh,false)[0]?.point.y??(b.min.y+b.max.y)/2;}
   // Extend the existing road on each end, leaving the V10 strip untouched.
   for(const side of [-1,1]){const edge=side<0?b.min.x:b.max.x;patch('Neighborhood asphalt continuation',edge+side*16,mid,32,near-far,y,asphalt,'road');}
   // Opposite pavement and low retaining walls, seen from the front steps.
   patch('Opposite sidewalk dark interlock',xmid,far-1.05,70,2.1,y+.11,brick);neighborhoodAudit.sidewalks++;
   const bricks=new T.InstancedMesh(new T.BoxGeometry(.19,.028,.10),brick,4200);let bi=0;for(let j=0;j<20;j++)for(let i=0;i<210;i++){dummy.position.set(xmid-21+(i+.5+(j%2)*.5)*.20,y+.13,far-.06-(j+.5)*.10);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();bricks.setMatrixAt(bi,dummy.matrix);clr.setHSL(.065,.12,.27+nr()*.14);bricks.setColorAt(bi++,clr);}bricks.receiveShadow=true;neighbor.add(bricks);
   cb('Opposite concrete curb',xmid,y+.075,far+.02,70,.15,.19,curbMat);
-  for(let x=xmid-31;x<xmid+32;x+=4.2){patch('White dashed street center marking',x,mid,2.0,.12,y+.035,roadWhite);neighborhoodAudit.roadMarkings++;}
+  for(let x=xmid-31;x<xmid+32;x+=4.2){const a=frontageHeight(x-1)-.005,c=frontageHeight(x+1)-.005,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x-1,a,mid-.06,x-1,a,mid+.06,x+1,c,mid+.06,x-1,a,mid-.06,x+1,c,mid+.06,x+1,c,mid-.06],3));g.computeVertexNormals();ctxMesh('White dashed street center marking',g,roadWhite,0,0,0).castShadow=false;neighborhoodAudit.roadMarkings++;}
   // Lamp beside the entrance walkway, plus matching lamps along the street.
-  if(!originals.some(o=>/street.?lamp|street.?light|lamp.?post/i.test(origName(o))))streetLamp(-1.9,near+.22,y+.12,1);
+  if(!originals.some(o=>/street.?lamp|street.?light|lamp.?post/i.test(origName(o))))streetLamp(-1.9,near-.42,frontageHeight(-1.9),1);
   streetLamp(b.min.x-9,near+.22,y+.12,1);streetLamp(b.max.x+10,near+.22,y+.12,-1);
   const across=far-7.6;for(const [x,w,d,h,style,mat] of [[xmid-15,8,6,3,'pitched',cream],[xmid-3.8,8,6.5,2.8,'pitched',sand],[xmid+8.5,9,6.8,2.9,'pitched',cream],[xmid+21,8,7,5.5,'flat',cream]]){
    patch('Opposite garden ground',x,far-7.1,11,10,y+.13,contextGrass,'lawn');house(x,across,y+.16,w,d,h,style,mat);cb('Opposite pale stone garden wall',x,y+.39,far-2.45,w+.5,.52,.25,cream);hedge(x,far-2.98,y+.15,w*.8);contextTree(x-w*.43,far-4.1,y+.13,4.8,2.25);
   }
  }
  // Side neighbors: low ochre cubic house east and taller beige building west.
- patch('East neighbor yard',12,0,10,19,-.55,contextGrass,'lawn');house(12.5,-1.8,-.55,7.2,9.0,3.05,'flat',sand);
+ patch('East neighbor yard',12.7,0,10,19,-.55,contextGrass,'lawn');house(12.5,-1.8,-.55,7.2,9.0,3.05,'flat',sand);
  patch('West neighbor yard',-16,1.8,10,19,-.25,contextGrass,'lawn');house(-16.0,1.1,-.25,7.5,10,5.7,'flat',cream);
  hedge(-11.0,2.2,1.0,15,'z');hedge(10.8,2.5,-.1,7,'z');
  // Rear grove visible over the property's actual boundary; do not extend the designed lawn.
- patch('Rear neighborhood meadow',0,25,44,15,-.55,contextGrass,'lawn');
+ patch('Rear neighborhood meadow',0,31,44,15,-.55,contextGrass,'lawn');
  house(-5,25,-.55,7.5,4.4,2.6,'pitched',material(0xc6a7a1));cb('Rear cabin muted blue panel',-2.8,.7,22.77,1.2,2.15,.04,material(0x6e8594));cb('Rear cabin muted ochre panel',-6.9,.7,22.77,1.2,2.15,.04,sand);
  for(const [x,z,h,r,olive] of [[-12,18,5.3,2.8,true],[-8.4,20,4.5,2.3,true],[1.8,21,5.2,2.7,true],[7.8,21.6,6,3.3,false],[13.0,18.3,5.8,3,false],[-16,23,6.3,3.5,false]])contextTree(x,z,-.55,h,r,olive);
+ // Photo-observed fixtures attached to existing wall planes; placement is visually estimated.
+ const exteriorBlack=material(0x242625,.52),fixtureGlass=material(0xd6d6ce,.34);
+ function sconce(x,y,z,axis){const dx=axis==='west'?-.055:0,dz=axis==='north'?-.055:axis==='south'?.055:0;const base=box('Exterior black sconce backplate',x,y,z,axis==='west'?.024:.065,.095,axis==='west'?.065:.024,exteriorBlack);const body=solid('Exterior black cylindrical sconce',new T.CylinderGeometry(.035,.035,.125,24),exteriorBlack,x+dx,y,z+dz);solid('Exterior sconce glass',new T.CylinderGeometry(.027,.027,.006,20),fixtureGlass,x+dx,y-.065,z+dz);}
+ sconce(4.82,1.85,-3.60,'north');sconce(.75,1.85,-3.60,'north');sconce(-6.95,1.85,-5.33,'north');
+ for(const zz of [1.2,4.6,7.8])sconce(-7.57,1.95,zz,'west');
+ sconce(-4.38,3.03,12.29,'south');
+ for(const xx of [-3.85,-2.8,-1.75,-.70,.35]){solid('Entrance beam recessed light trim',new T.CylinderGeometry(.057,.057,.012,24),white,xx,2.794,-5.10);solid('Entrance beam recessed light diffuser',new T.CylinderGeometry(.037,.037,.008,24),fixtureGlass,xx,2.785,-5.10);}
+ // Roof service ladder on the upper south wall, as visible above the rear stone volume.
+ const ladderX=-6.18,ladderZ=9.09,ladderBottom=4.62,ladderTop=7.33;
+ for(const side of [-1,1]){box('White roof ladder stile',ladderX+side*.225,(ladderBottom+ladderTop)/2,ladderZ,.035,ladderTop-ladderBottom,.035,white);for(const yy of [4.78,6.76])box('Roof ladder wall bracket',ladderX+side*.225,yy,ladderZ-.07,.035,.035,.16,white);}
+ for(let yy=ladderBottom+.19;yy<7.0;yy+=.27)box('White roof ladder rung',ladderX,yy,ladderZ,.45,.028,.028,white);
+ neighborhoodAudit.facadeFixtures=12;neighborhoodAudit.roofLadder=1;
  const nLeaves=extraCrowns.reduce((n,c)=>n+(c.hedge?180:125),0),extraLeaves=new T.InstancedMesh(leafGeo,foliageMat,nLeaves);let ei=0;
  for(const c of extraCrowns){for(let i=0;i<(c.hedge?180:125);i++){const ang=nr()*Math.PI*2,rr=Math.sqrt(nr()),v=nr()*2-1,s=(c.olive?.06:.10)+nr()*.12;dummy.position.set(c.p[0]+Math.cos(ang)*rr*c.r,c.p[1]+v*c.r*.72,c.p[2]+Math.sin(ang)*rr*c.r);dummy.rotation.set((nr()-.5)*2,ang,(nr()-.5)*2);dummy.scale.set(s*(c.olive?.35:.65),s,s*.85);dummy.updateMatrix();extraLeaves.setMatrixAt(ei,dummy.matrix);clr.setHSL(c.olive?.23+nr()*.04:.20+nr()*.09,c.olive?.14+nr()*.15:.30+nr()*.27,.18+nr()*.23);extraLeaves.setColorAt(ei++,clr);}}
  extraLeaves.name='Neighborhood individual leaf instances';extraLeaves.castShadow=true;extraLeaves.receiveShadow=true;neighbor.add(extraLeaves);
@@ -1847,7 +1866,7 @@ function mountStudio(){
  const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>setWalkPlace(name,p,at,h));b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen','Pergola'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
  const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Master bedroom',sitePoint(8.2,-17.5),sitePoint(5.2,-17.7,1.3)],['Master bathroom',sitePoint(6.74,-20.04),sitePoint(5.14,-21.32,1.36)],['Parents bath · shower',sitePoint(5.31,-20.03),sitePoint(4.68,-20.85,1.46)],['Parents bath · vanity',sitePoint(7.22,-20.05),sitePoint(7.28,-21.33,1.31)],['Kids bathroom',sitePoint(6.18,-13.94),sitePoint(3.24,-14.22,1.32)],['Kids bath · vanity',sitePoint(5.7,-14.20),sitePoint(5.58,-12.40,1.38)],['Kids bath · laundry',sitePoint(5.08,-13.67),sitePoint(3.50,-12.80,1.05)]])addPlace(interior,name,p,at);
  const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(7.10,-7.65),sitePoint(5.2,-6.5,2.7),3.5);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
- const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');const eastRef=button(exterior,'Construction photo · east',terracePhotoView);eastRef.dataset.place='Terrace · east reference';eastRef.dataset.needsSite='true';eastRef.disabled=!siteReady;for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[3.6,2.05,6.4],0],['Pergola',[.85,0,6.25],[3.25,2.75,10.1],0],['Outdoor kitchen',[2.55,0,12.35],[4.90,1.30,12.30],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Across street',sitePoint(10.5,5.0),sitePoint(10.5,-5.2,2.8),-.75],['Street · neighborhood',sitePoint(9.2,-.25),sitePoint(9.2,8.5,1.7),-.75],['Rear · neighborhood',sitePoint(8.7,-23.4),sitePoint(8.7,-32,2.0),0],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
+ const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');const eastRef=button(exterior,'Construction photo · east',terracePhotoView);eastRef.dataset.place='Terrace · east reference';eastRef.dataset.needsSite='true';eastRef.disabled=!siteReady;for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[3.6,2.05,6.4],0],['Pergola',[.85,0,6.25],[3.25,2.75,10.1],0],['Outdoor kitchen',[2.55,0,12.35],[4.90,1.30,12.30],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Across street',sitePoint(10.5,7.0),sitePoint(10.5,-5.2,2.8),-.75],['Street · neighborhood',sitePoint(9.2,-.25),sitePoint(9.2,8.5,1.7),-.75],['Rear · neighborhood',sitePoint(8.7,-23.4),sitePoint(8.7,-32,2.0),0],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
  const overview=el('div','studio-nav-group',nav);el('h2','',overview,'Overview');['whole','siteTop','siteSide'].forEach(k=>viewButton(overview,k));const more=el('details','studio-nav-group studio-details',nav);el('summary','',more,'Detail views');['living','wide','kitchen','dining','niche','tv','glass','porch','outKitchen','garden','detail','sofaDetail','chairDetail'].forEach(k=>viewButton(more,k));
  const stage=el('section','studio-stage',workspace);stage.setAttribute('aria-label','House viewport');move(stage,'viewport');
  const vp=$('viewport');vp.setAttribute('aria-label','Interactive 3D house model');
