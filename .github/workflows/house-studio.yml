@@ -14,7 +14,7 @@ jobs:
       matrix:
         suite: [quick, full]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.suite == 'full' && 30 || 15 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
