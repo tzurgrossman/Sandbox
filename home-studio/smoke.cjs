@@ -78,7 +78,17 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   const front=d.frontWalk;assert.ok(front.hardscape.some(n=>/^parking apron/i.test(n))&&front.hardscape.some(n=>n==='Illustrative street continuation'));assert.equal(front.hardscape.filter(n=>/Entry stair/.test(n)).length,4);assert.ok(front.registered>=9);
   const route=await page.evaluate(()=>window.houseStudio.qaFrontWalk());assert.ok(Math.abs(route.down.after-route.end)<.10&&Math.abs(route.up.after-route.start)<.10,JSON.stringify(route));assert.ok(route.down.blocked===0&&route.up.blocked===0&&route.down.maxStep<=.35&&route.up.maxStep<=.35,JSON.stringify(route));assert.ok(route.down.samples.some(a=>a.level<-.65)&&route.up.samples.some(a=>a.level>-.1));results.push({check:'actual walking engine traverses front stairs, apron, sidewalk and road in both directions',front,route});
   checkpoint('geometry and movement checks');
-   const gameKeys=['kitchenUnit1_0','kitchenUnit0_0','kidsDrawer0','kidsUpperCab0','entryDrawer0','entryCab0','corridorCab0','masterCab0','chair0','tvPower'];
+   // Use real pointer and keyboard interactions, not just the toggle API.
+   await page.evaluate(()=>{const t=window.houseStudio.detailAudit().masterBedroom.tv.center;window.houseStudio.walkPlace('Master TV interaction QA',[t[0]+1.35,0,t[2]],t);});
+   await page.evaluate(()=>window.houseStudio.qaCapture(960));
+   const masterTvRect=await page.locator('#scene').boundingBox();assert.ok(masterTvRect);
+   await page.mouse.click(masterTvRect.x+masterTvRect.width/2,masterTvRect.y+masterTvRect.height/2);
+   await page.waitForFunction(()=>window.houseStudio.openingAudit().find(a=>a.key==='masterTvPower')?.displayOn===true);
+   assert.equal(await page.evaluate(()=>window.houseStudio.getState().openingStates.tvPower),false);
+   const masterTvRaw=await page.evaluate(w=>window.houseStudio.qaCapture(w),captureWidth);fs.writeFileSync('house-studio-results/interactive-Master-TV.png',Buffer.from(masterTvRaw,'base64'));
+   await page.keyboard.press('e');await page.waitForFunction(()=>window.houseStudio.openingAudit().find(a=>a.key==='masterTvPower')?.displayOn===false);
+   results.push({check:'master TV actual center click powers on, E powers off, living TV independent'});
+   const gameKeys=['kitchenUnit1_0','kitchenUnit0_0','kidsDrawer0','kidsUpperCab0','entryDrawer0','entryCab0','corridorCab0','masterCab0','chair0','tvPower','masterTvPower'];
    const auditGame=()=>page.evaluate(keys=>window.houseStudio.openingAudit().filter(a=>keys.includes(a.key)),gameKeys);
    const initialGame=await auditGame();assert.equal(initialGame.length,gameKeys.length);assert.ok(initialGame.every(a=>a.parts>0&&a.progress===0));
    await page.evaluate(keys=>keys.forEach(k=>window.houseStudio.toggle(k)),gameKeys);
