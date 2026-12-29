@@ -1776,25 +1776,25 @@ async function attachSite(T,sc,exteriorPalette){
  solid('Kids bedroom fan opal diffuser',new T.SphereGeometry(.112,32,20),kidsOpal,kidsRoom[0],kidsFanY-.004,kidsRoom[2]).scale.set(1,.32,1);
  for(let i=0;i<3;i++){const shape=new T.Shape();shape.moveTo(.045,-.046);shape.bezierCurveTo(.19,-.065,.40,-.10,.61,-.065);shape.quadraticCurveTo(.65,-.032,.635,.036);shape.bezierCurveTo(.45,.085,.19,.082,.055,.045);shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:.012,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.005,bevelThickness:.004,curveSegments:16});geo.rotateX(-Math.PI/2);geo.rotateY(i*Math.PI*2/3+.35);solid('Kids bedroom fan timber blade',geo,masterFanWood,kidsRoom[0],kidsFanY+.035,kidsRoom[2]);}
  const kidsFanLight=new T.PointLight(0xffedda,0,3.7,2);kidsFanLight.name='Kids bedroom fan light';kidsFanLight.position.set(kidsRoom[0],kidsFanY-.10,kidsRoom[2]);kidsFanLight.userData.fixtureProfile='kids-bedroom-fan';kidsFanLight.userData.dayIntensity=.5;kidsFanLight.userData.nightIntensity=18;group.add(kidsFanLight);lights.push(kidsFanLight);
- const kidsDoor=tracedDoors.find(d=>d.key==='roomDoor3'),kd=kidsDoor.p;
- rounded('Kids bedroom AC white casing',kd[0]-.18,2.72,kd[2],.23,.29,.88,masterTrim,.045);
- rounded('Kids bedroom AC molded front',kd[0]-.295,2.76,kd[2],.018,.16,.81,masterTrim,.008);
- rounded('Kids bedroom AC outlet',kd[0]-.30,2.625,kd[2],.019,.046,.78,darkGap,.007);
- for(let i=0;i<4;i++)box('Kids bedroom AC louvre',kd[0]-.31,2.606+i*.009,kd[2],.016,.004,.75,masterTrim);
- const ks=sitePoint(3.32,-8.69,1.20);box('Kids bedroom sconce wood backplate',ks[0],ks[1],ks[2],.026,.102,.095,masterFanWood);
- solid('Kids bedroom wall opal globe',new T.SphereGeometry(.047,28,18),kidsOpal,ks[0]+.064,ks[1],ks[2]);
- const ksLight=new T.PointLight(0xffe3c4,0,1.6,2);ksLight.name='Kids bedroom wall light';ksLight.position.set(ks[0]+.11,ks[1],ks[2]);ksLight.userData.fixtureProfile='kids-bedroom-wall';ksLight.userData.dayIntensity=.08;ksLight.userData.nightIntensity=4;group.add(ksLight);lights.push(ksLight);
- const ka=sliderApertures.find(a=>a.key==='westBed');
- if(ka&&!ka.alongX){
-  const mid=(ka.lo+ka.hi)/2,w=ka.hi-ka.lo,face=sitePoint(3.32,-9.04)[0];
-  box('Kids bedroom pale stone window sill',(face+ka.plane)/2+.024,ka.bottom-.034,mid,Math.abs(face-ka.plane)+.08,.026,w+.09,masterTrim);
-  const seam=material(0xd2d0c9,.9),lo=ka.top+.07,hi=Math.min(2.99,ka.top+.38);
+ const kidsDoor=tracedDoors.find(d=>d.key==='roomDoor3'),kidsBedroomDoorPos=kidsDoor.p;
+ rounded('Kids bedroom AC white casing',kidsBedroomDoorPos[0]-.18,2.72,kidsBedroomDoorPos[2],.23,.29,.88,masterTrim,.045);
+ rounded('Kids bedroom AC molded front',kidsBedroomDoorPos[0]-.295,2.76,kidsBedroomDoorPos[2],.018,.16,.81,masterTrim,.008);
+ rounded('Kids bedroom AC outlet',kidsBedroomDoorPos[0]-.30,2.625,kidsBedroomDoorPos[2],.019,.046,.78,darkGap,.007);
+ for(let i=0;i<4;i++)box('Kids bedroom AC louvre',kidsBedroomDoorPos[0]-.31,2.606+i*.009,kidsBedroomDoorPos[2],.016,.004,.75,masterTrim);
+ const kidsBedroomSconcePos=sitePoint(3.32,-8.69,1.20);box('Kids bedroom sconce wood backplate',kidsBedroomSconcePos[0],kidsBedroomSconcePos[1],kidsBedroomSconcePos[2],.026,.102,.095,masterFanWood);
+ solid('Kids bedroom wall opal globe',new T.SphereGeometry(.047,28,18),kidsOpal,kidsBedroomSconcePos[0]+.064,kidsBedroomSconcePos[1],kidsBedroomSconcePos[2]);
+ const ksLight=new T.PointLight(0xffe3c4,0,1.6,2);ksLight.name='Kids bedroom wall light';ksLight.position.set(kidsBedroomSconcePos[0]+.11,kidsBedroomSconcePos[1],kidsBedroomSconcePos[2]);ksLight.userData.fixtureProfile='kids-bedroom-wall';ksLight.userData.dayIntensity=.08;ksLight.userData.nightIntensity=4;group.add(ksLight);lights.push(ksLight);
+ const kidsBedroomAperture=sliderApertures.find(a=>a.key==='westBed');
+ if(kidsBedroomAperture&&!kidsBedroomAperture.alongX){
+  const mid=(kidsBedroomAperture.lo+kidsBedroomAperture.hi)/2,w=kidsBedroomAperture.hi-kidsBedroomAperture.lo,face=sitePoint(3.32,-9.04)[0];
+  box('Kids bedroom pale stone window sill',(face+kidsBedroomAperture.plane)/2+.024,kidsBedroomAperture.bottom-.034,mid,Math.abs(face-kidsBedroomAperture.plane)+.08,.026,w+.09,masterTrim);
+  const seam=material(0xd2d0c9,.9),lo=kidsBedroomAperture.top+.07,hi=Math.min(2.99,kidsBedroomAperture.top+.38);
   if(hi-lo>.08){for(const y of [lo,hi])box('Kids bedroom concealed shutter seam',face+.002,y,mid,.003,.002,w+.13,seam);for(const z of [mid-(w+.13)/2,mid+(w+.13)/2])box('Kids bedroom concealed shutter seam',face+.002,(lo+hi)/2,z,.003,hi-lo,.002,seam);}
  }
- for(const [y,z] of [[.31,kbZ+.18],[1.13,kd[2]-.58],[1.33,kd[2]-.58]])box('Kids bedroom electrical plate',kd[0]-.067,y,z,.015,.075,.105,masterTrim);
+ for(const [y,z] of [[.31,kbZ+.18],[1.13,kidsBedroomDoorPos[2]-.58],[1.33,kidsBedroomDoorPos[2]-.58]])box('Kids bedroom electrical plate',kidsBedroomDoorPos[0]-.067,y,z,.015,.075,.105,masterTrim);
  box('Kids bedroom west white skirting',sitePoint(3.32,-10.25)[0],.035,kidsRoom[2],.018,.07,3.76,masterTrim);
  const kidsBedMeshes=group.children.slice(kidsBedStart).filter(m=>m.name.startsWith('RANCO '));
- function auditKidsBedroom(){group.updateMatrixWorld(true);const bounds=new T.Box3();for(const m of kidsBedMeshes)bounds.expandByObject(m);return {...kidsBedAudit,meshBounds:bounds.getSize(new T.Vector3()).toArray(),steps:kidsBedMeshes.filter(m=>m.name.startsWith('RANCO stair drawer box')).map(m=>({height:m.position.y+.14,depth:m.geometry.parameters?.depth??null})),fanBlades:group.children.filter(m=>m.name==='Kids bedroom fan timber blade').length,window:ka?{key:ka.key,width:ka.hi-ka.lo,height:ka.top-ka.bottom}:null,door:kidsDoor.key};}
+ function auditKidsBedroom(){group.updateMatrixWorld(true);const bounds=new T.Box3();for(const m of kidsBedMeshes)bounds.expandByObject(m);return {...kidsBedAudit,meshBounds:bounds.getSize(new T.Vector3()).toArray(),steps:kidsBedMeshes.filter(m=>m.name.startsWith('RANCO stair drawer box')).map(m=>({height:m.position.y+.14,depth:m.geometry.parameters?.depth??null})),fanBlades:group.children.filter(m=>m.name==='Kids bedroom fan timber blade').length,window:kidsBedroomAperture?{key:kidsBedroomAperture.key,width:kidsBedroomAperture.hi-kidsBedroomAperture.lo,height:kidsBedroomAperture.top-kidsBedroomAperture.bottom}:null,door:kidsDoor.key};}
  bed(4.75,-17.75,0,1,2);bed(4.75,-9.85,3.5,1,2);bed(4.75,-15.65,3.5,1,2);
  // N7 master bedroom is the east room adjoining the terrace, not the west bedroom.
  // Photo-confirmed fittings; bed is still the plan furniture, not inferred from stored construction packages.
