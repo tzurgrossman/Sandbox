@@ -2235,7 +2235,7 @@ const bathDoor=key==='roomDoor4',isMasterEntry=key===masterDoor.key;if(isMasterE
  // Build one continuous dry-floor skin, using the very same planks() generator
  // and color sequence as the living room. Partition the union into nonoverlapping
  // cells, excluding existing local living/kitchen boards and both wet rooms.
- const dryExclude=[[-1.75,D.W,0,D.L],[D.kitchen.left,D.W,D.kitchen.back,0],[-1.75,D.kitchen.left,D.kitchen.leftEnd,0],[-1.75,0,D.L,5.50]];
+ {const dryExclude=[[-1.75,D.W,0,D.L],[D.kitchen.left,D.W,D.kitchen.back,0],[-1.75,D.kitchen.left,D.kitchen.leftEnd,0],[-1.75,0,D.L,5.50]];
  function sourceRect(x0,y0,x1,y1){return [x0-10.65,x1-10.65,-y0-9.41,-y1-9.41]}
  dryExclude.push(sourceRect(3.23,-12.32,6.60,-14.42),sourceRect(3.23,-14.42,5.04,-15.33),sourceRect(4.51,-19.78,8.08,-21.56));
  const allRects=[...dryFloorRects,...dryExclude],xs=[...new Set(allRects.flatMap(r=>r.slice(0,2)))].sort((a,b)=>a-b),zs=[...new Set(allRects.flatMap(r=>r.slice(2,4)))].sort((a,b)=>a-b),pos=[],norm=[],colors=[],uv=[];
@@ -2248,7 +2248,7 @@ const bathDoor=key==='roomDoor4',isMasterEntry=key===masterDoor.key;if(isMasterE
   });
  }
  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(pos,3));pg.setAttribute('normal',new T.Float32BufferAttribute(norm,3));pg.setAttribute('color',new T.Float32BufferAttribute(colors,3));pg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- const pm=new T.Mesh(pg,groundParquet);pm.name='Continuous ground-floor living-room parquet';pm.receiveShadow=true;pm.castShadow=false;group.add(pm);
+ const pm=new T.Mesh(pg,groundParquet);pm.name='Continuous ground-floor living-room parquet';pm.receiveShadow=true;pm.castShadow=false;group.add(pm);}
  const ray=new T.Raycaster(),collisionRay=new T.Raycaster(),down=new T.Vector3(0,-1,0);group.updateMatrixWorld(true);
  // Validate actual static geometry, not just metadata: both solid walls, the entrance aperture,
  // and the entire interior leaf sweep (0..90 degrees), with three vertical sample heights.
