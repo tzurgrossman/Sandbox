@@ -1913,14 +1913,14 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){
  const srX=sitePoint(sr.outerWest+.20,sr.north)[0];walls.push({horizontal:false,pos:srX,lo:sitePoint(sr.outerWest,sr.north)[2],hi:sitePoint(sr.outerWest,sr.south)[2],h:0});
  const srCeil=sitePoint((sr.west+sr.east)/2,(sr.north+sr.south)/2,sr.ceiling+.015);box('Safe room white ceiling',...srCeil,3.00,.030,3.80,masterCeiling);
  const srSillP=sitePoint((sr.outerWest+sr.west)/2,srMid,srBottom-.013);box('Safe room deep pale sill',...srSillP,.40,.026,1.00,masterTrim);
- const srLo=srZ-.50,srHi=srZ+.50,rail=.035,sh=srW.height-2*rail,sashW=(srW.width-2*rail)/2,cy=(srBottom+srTop)/2;
- for(const z of [srLo+rail/2,srHi-rail/2])box('Safe room fixed window jamb',srPlane,cy,z,.06,srW.height,rail,srFrame);
- for(const y of [srBottom+rail/2,srTop-rail/2])box('Safe room fixed window rail',srPlane,y,srZ,.06,rail,srW.width-2*rail,srFrame);
+ const srLo=srZ-.50,srHi=srZ+.50,safeSashRail=.035,safeSashHeight=srW.height-2*safeSashRail,safeSashWidth=(srW.width-2*safeSashRail)/2,safeSashCenterY=(srBottom+srTop)/2;
+ for(const z of [srLo+safeSashRail/2,srHi-safeSashRail/2])box('Safe room fixed window jamb',srPlane,safeSashCenterY,z,.06,srW.height,safeSashRail,srFrame);
+ for(const y of [srBottom+safeSashRail/2,srTop-safeSashRail/2])box('Safe room fixed window safeSashRail',srPlane,y,srZ,.06,safeSashRail,srW.width-2*safeSashRail,srFrame);
  for(let i=0;i<2;i++){
-  const pane=new T.Group();pane.name='westLower sash '+(i+1);pane.position.set(srPlane+(i-.5)*.055,cy,srLo+rail+sashW*(i+.5));pane.rotation.y=Math.PI/2;group.add(pane);
-  const g=new T.Mesh(new T.BoxGeometry(sashW-.05,sh-.05,.012),srGlass);g.name='Safe room indicative glazing';pane.add(g);glass.push(g);
-  for(const [x,y,w,h] of [[-(sashW-.028)/2,0,.028,sh],[(sashW-.028)/2,0,.028,sh],[0,-(sh-.028)/2,sashW-.056,.028],[0,(sh-.028)/2,sashW-.056,.028]]){const m=new T.Mesh(new T.BoxGeometry(w,h,.035),srFrame);m.position.set(x,y,0);m.castShadow=true;pane.add(m);}
-  if(i===1){const motion={key:'westLower',obj:pane,base:pane.position.clone(),delta:-sashW,axis:'z',v:0};moving.push(motion);loadedOpenings.add('westLower');openingPositions.westLower=pane.position.toArray();sliderApertures.push({key:'westLower',alongX:false,lo:srLo,hi:srHi,plane:srPlane,bottom:srBottom,top:srTop,w:sashW,track:.055,motion});}
+  const pane=new T.Group();pane.name='westLower sash '+(i+1);pane.position.set(srPlane+(i-.5)*.055,safeSashCenterY,srLo+safeSashRail+safeSashWidth*(i+.5));pane.rotation.y=Math.PI/2;group.add(pane);
+  const g=new T.Mesh(new T.BoxGeometry(safeSashWidth-.05,safeSashHeight-.05,.012),srGlass);g.name='Safe room indicative glazing';pane.add(g);glass.push(g);
+  for(const [x,y,w,h] of [[-(safeSashWidth-.028)/2,0,.028,safeSashHeight],[(safeSashWidth-.028)/2,0,.028,safeSashHeight],[0,-(safeSashHeight-.028)/2,safeSashWidth-.056,.028],[0,(safeSashHeight-.028)/2,safeSashWidth-.056,.028]]){const m=new T.Mesh(new T.BoxGeometry(w,h,.035),srFrame);m.position.set(x,y,0);m.castShadow=true;pane.add(m);}
+  if(i===1){const motion={key:'westLower',obj:pane,base:pane.position.clone(),delta:-safeSashWidth,axis:'z',v:0};moving.push(motion);loadedOpenings.add('westLower');openingPositions.westLower=pane.position.toArray();sliderApertures.push({key:'westLower',alongX:false,lo:srLo,hi:srHi,plane:srPlane,bottom:srBottom,top:srTop,w:safeSashWidth,track:.055,motion});}
  }
  openingTitles.westLower='Safe room window · indicative sash';
  function auditSafeRoom(){group.updateMatrixWorld(true);const rr=new T.Raycaster(),o=new T.Vector3(...sitePoint((sr.west+sr.east)/2,(sr.north+sr.south)/2,.65)),ms=group.children.filter(m=>m.isMesh&&m.userData.safeRoomWall);const hit=dir=>{rr.set(o,new T.Vector3(...dir));rr.far=4;return rr.intersectObjects(ms,false)[0]?.distance??null;};const d=[hit([-1,0,0]),hit([1,0,0]),hit([0,0,-1]),hit([0,0,1])];return {source:'original ground.pdf dimensioned plan',clearRoom:d.every(Number.isFinite)?[d[0]+d[1],d[2]+d[3]]:null,planRoom:[3,3.8],wallThickness:[.40,.20,.40,.20],window:{width:srHi-srLo,height:srTop-srBottom,northOffset:sr.north-srNorthJamb,bottom:srBottom},ceiling:sr.ceiling,hardware:'indicative, not certified or field verified',outerShellResidual:.08};}
