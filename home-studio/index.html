@@ -1074,7 +1074,7 @@ for(const [prefix,count,title,kind] of [['entryCab',2,'Entrance cabinet','cabine
 // March 2026 ground plan: A10 north jamb is ~0.70m from the finished north wall (scaled from 350cm room dimension). January schedule and quote: 1800 x 1000 mm.
 // Original dimensioned ground.pdf: 330 x 355 cm clear, 20 cm north/south and 10 cm east partitions.
 const kidsRoomPlan={west:3.31,east:6.61,north:-8.33,south:-11.88,nsThickness:.20,eastThickness:.10,doorWidth:.90,doorSouthReturn:.05};
-const kidsA10Plan={northWall:kidsRoomPlan.north,northJambOffset:.70,width:1.80,bottom:1.04,height:1.00,interiorFace:kidsRoomPlan.west,frameInset:.06};
+const kidsA10Plan={northWall:kidsRoomPlan.north,northJambOffset:.70,width:1.80,bottom:1.04,height:1.00,interiorFace:kidsRoomPlan.west,frameInset:.05};
 const kidsA10Center=kidsA10Plan.northWall-kidsA10Plan.northJambOffset-kidsA10Plan.width/2;
 const siteWindowSpecs=[['westBed','Kids bedroom A10 window',kidsA10Plan.interiorFace-kidsA10Plan.frameInset,kidsA10Center,kidsA10Plan.bottom+kidsA10Plan.height/2],['westLower','West lower room window',3.18,-17.83,1.6],['upperWestNorth','Upper west bedroom',3.18,-9.01,5.0],['upperWestSouth','Upper west bedroom south',3.18,-15.015,5.0],['upperFront','Upper front balcony window',8.94,-8.94,5.05]];
 for(const [key,label,x,y,h] of siteWindowSpecs){openingStates[key]=false;openingTitles[key]=label+' · provisional sliding sash';openingPositions[key]=sitePoint(x,y,h)}
@@ -1144,7 +1144,7 @@ const roomWalls=[
  [0,3.15,kidsRoomPlan.north+.10,6.67,kidsRoomPlan.north+.10,null,null],[0,3.15,kidsRoomPlan.south-.10,6.67,kidsRoomPlan.south-.10,null,null],[0,3.15,-15.40,6.67,-15.40,5.42,6.32],
  [0,kidsRoomPlan.east+.05,kidsRoomPlan.north+.10,kidsRoomPlan.east+.05,kidsRoomPlan.south-.10,kidsRoomPlan.south+.05,kidsRoomPlan.south+.95],[0,6.67,kidsRoomPlan.south-.10,6.67,-14.48,-14.4,-13.5],[0,6.67,-14.75,6.67,-19.78,null,null],
  [0,3.15,-19.78,10.88,-19.78,6.82,7.72],[0,4.50,-19.78,4.50,-21.57,null,null],[0,8.08,-19.78,8.08,-21.57,null,null],
- [3.5,3.15,-8.15,6.67,-8.15,5.9,6.65],[3.5,3.15,-11.75,6.67,-11.75,5.9,6.65],[3.5,3.15,-13.75,6.67,-13.75,5.9,6.65],[3.5,3.15,-17.35,6.67,-17.35,null,null],
+ [3.5,3.15,-8.15,6.67,-8.15,null,null],[3.5,3.15,-11.75,6.67,-11.75,null,null],[3.5,3.15,-13.75,6.67,-13.75,null,null],[3.5,3.15,-17.35,6.67,-17.35,null,null],
  [3.5,6.67,-8.15,6.67,-11.75,-11.55,-10.65],[3.5,6.67,-11.75,6.67,-13.75,-13.5,-12.75],[3.5,6.67,-13.75,6.67,-17.35,-15.1,-14.2],
  [3.5,6.75,-9.15,10.85,-9.15,7.0,7.9],[3.5,6.75,-14.90,10.85,-14.90,null,null],
  // Ground guest WC: 90 cm doorway on south face, from A-01.
@@ -2275,19 +2275,45 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){
  // May elevation: parquet; November N2: floating 1260 mm unit on west wall, depth 450 mm.
  floor('Guest WC parquet',5.99,-5.42,7.67,-7.00,.004,oak);
  const wc=sitePoint(6.95,-5.78,0);toilet(wc[0],0,wc[2]);rounded('Guest dual flush plate',wc[0],1.02,wc[2]-.28,.155,.205,.018,chrome,.004);
- const guestP=sitePoint(6.225,-6.19,0),GX=guestP[0],GZ=guestP[2];
+ const guestP=sitePoint(6.295,-6.19,0),GX=guestP[0],GZ=guestP[2];
  const guestV=material(0xc6b8a3,.56);
- rounded('N2 guest floating cabinet body',GX,.62,GZ,.45,.26,1.26,guestV,.004);
+ rounded('N2 guest floating cabinet body',GX,.59,GZ,.45,.20,1.26,guestV,.004);
  for(const dz of [-.315,.315]){
-  rounded('N2 guest integrated-handle drawer',GX+.228,.62,GZ+dz,.021,.253,.623,guestV,.003);
-  rounded('N2 guest finger recess',GX+.24,.735,GZ+dz,.008,.018,.58,darkGap,.002);
+  rounded('N2 guest integrated-handle drawer',GX+.228,.59,GZ+dz,.021,.193,.623,guestV,.003);
+  rounded('N2 guest finger recess',GX+.24,.675,GZ+dz,.008,.018,.58,darkGap,.002);
  }
- rounded('N2 guest ivory stone countertop',GX,.78,GZ,.45,.06,1.26,counterMat,.004);
- furnitureBounds.push({x:GX,z:GZ,w:.45,d:1.26,y:.645,h:.32});
- const guestB=basin('N2 guest ceramic vessel 470x370',GX,.943,GZ+.30,.37,.47);
+ rounded('N2 guest ivory stone countertop',GX,.72,GZ,.45,.06,1.26,counterMat,.004);
+ furnitureBounds.push({x:GX,z:GZ,w:.45,d:1.26,y:.62,h:.26});
+ const guestB=basin('N2 guest ceramic vessel 470x370',GX,.892,GZ+.30,.37,.47);
  const guestWallX=GX-.225;pipe('N2 guest wall-mounted spout',[[guestWallX+.015,1.06,GZ+.30],[guestWallX+.16,1.06,GZ+.30],[guestWallX+.20,.98,GZ+.30]],.012,brushed);
  for(const dz of [0,.12]){const rosette=solid('N2 guest brushed mixer rosette',new T.CylinderGeometry(.032,.032,.018,32),brushed,guestWallX+.017,1.06,GZ+.30+dz);rosette.rotation.z=Math.PI/2;}
  rounded('N2 guest vertical mirror',guestWallX+.025,1.64,GZ+.30,.010,.90,.53,mirror,.002);
+ // May WC elevation p3: 100 mm square tiles, top at +1.22 m. Color is not
+ // specified by the red drafting grid; neutral warm-white is provisional.
+ // Sample the structural surfaces, not furniture, to keep the door and chamfer clear.
+ const guestTileCanvas=document.createElement('canvas');guestTileCanvas.width=guestTileCanvas.height=128;
+ const gtc=guestTileCanvas.getContext('2d');gtc.fillStyle='#cfcac1';gtc.fillRect(0,0,128,128);gtc.fillStyle='#e8e4dc';gtc.fillRect(2,2,124,124);
+ const guestTileMap=texK(guestTileCanvas),guestTileMat=material(0xffffff,.55);guestTileMat.map=guestTileMap;
+ const guestTileAudit={source:'May 5 WC elevation p3',module:.10,height:1.22,colorEstimated:true,panels:0};
+ group.updateMatrixWorld(true);
+ const guestSolids=[...new Set([...boundaryMeshes,...group.children.filter(m=>m.isMesh&&m.name==='Plan-traced partition')])],guestRay=new T.Raycaster();
+ // Probe along the actual wall planes at the lower tile level. The recessed
+ // doorway is excluded explicitly, and rays with no backing wall emit nothing.
+ function guestTileRun(axis,lo,hi,start,sign){
+  for(let a=lo;a<hi-.005;a+=.10){const b=Math.min(hi,a+.10),mid=(a+b)/2;
+   if(axis==='z'&&sign===1&&mid>=6.54&&mid<=7.44)continue;
+   const origin=axis==='x'?sitePoint(start,mid,.62):sitePoint(mid,start,.62);
+   const dir=axis==='x'?new T.Vector3(sign,0,0):new T.Vector3(0,0,sign);
+   guestRay.set(new T.Vector3(...origin),dir);guestRay.far=.48;
+   const hit=guestRay.intersectObjects(guestSolids,false).find(h=>h.distance>.004&&h.face&&Math.abs(h.face.normal.y)<.1);if(!hit)continue;
+   const p=hit.point.clone().addScaledVector(dir,-.005);p.y=.61;
+   const m=box('Guest WC 100 mm square tiled dado',p.x,p.y,p.z,axis==='x'?.010:b-a,1.22,axis==='x'?b-a:.010,guestTileMat);kidsUV(m,.10,.10);m.castShadow=false;guestTileAudit.panels++;
+  }
+ }
+ guestTileRun('x',-6.97,-5.48,6.30,-1);
+ guestTileRun('x',-6.97,-5.70,7.35,1);
+ guestTileRun('z',6.08,7.60,-5.77,-1);
+ guestTileRun('z',6.08,7.65,-6.69,1);
  // N1/N6/N7 from the November 8 carpentry schedule. Plan-register the carcasses; field offsets remain provisional.
  const joineryAudit={},joineryMat=material(0xd9d4c7,.43),entryMat=material(0xe5e1d7,.46),joineryLiner=material(0xc8bfb0,.72);
  // N1: recess opens east. 390 mm niche bay (left in elevation) and two 370 mm doors.
@@ -2373,7 +2399,7 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){
  furnitureBounds.push({x:n7[0],z:n7[2],w:n7w,d:n7d,y:n7h/2,h:n7h});
  detailCounts.wardrobes++;
  joineryAudit.N7={width:n7w,depth:n7d,height:n7h,doorCount:n7Widths.length,position:n7,source:'2026-11-08 p9',placement:'traced, not field surveyed'};
- joineryAudit.N2={width:1.26,depth:.45,cabinetHeight:.26,counterHeight:.81,position:guestP,source:'2026-11-08 p5',floor:'parquet per 2026-05-05 p3'};
+ joineryAudit.N2={width:1.26,depth:.45,cabinetHeight:.20,counterHeight:.75,assemblyHeight:.26,vesselRimHeight:.90,position:guestP,source:'2026-11-08 p5',floor:'parquet per 2026-05-05 p3',tile:guestTileAudit};
  // Geometry audit derives overall dimensions from actual model meshes rather than only constants.
  function auditJoinery(){const out={};for(const [key,record] of Object.entries(joineryAudit)){
   const parts=[];group.traverse(o=>{if(o.isMesh&&o.name.startsWith(key+' '))parts.push(o)});const bounds=new T.Box3();for(const o of parts){o.updateMatrixWorld(true);bounds.expandByObject(o);}
@@ -2950,7 +2976,7 @@ function mountStudio(){
  const pretty={orbit:'Orbit',walk:'Walk',plan:'Floor plan',living:'Living room',wide:'Wide interior',kitchen:'Kitchen',dining:'Dining room',niche:'Dining niche',tv:'TV wall',glass:'Sliding doors',detail:'Furniture detail',sofaDetail:'Sofa detail',chairDetail:'Chair detail',whole:'Whole house',porch:'Terrace',outKitchen:'Outdoor kitchen',garden:'Garden',siteTop:'Overhead',siteSide:'Side view'};
  const app=el('div','',document.body);app.id='studioApp';
  const top=el('header','studio-top',app);top.style.display='flex';
- const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R45');
+ const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R46');
  const tools=el('div','studio-tools',top),navModes=el('div','studio-segment',tools);navModes.setAttribute('role','group');navModes.setAttribute('aria-label','Navigation mode');
  function viewButton(parent,key){const b=originalButtons.get(key);if(!b)throw Error('Missing camera '+key);b.textContent=pretty[key];b.setAttribute('aria-label',pretty[key]);parent.append(b);return b}
  for(const k of ['orbit','walk','plan'])viewButton(navModes,k);
