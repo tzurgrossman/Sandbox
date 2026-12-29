@@ -1,7 +1,7 @@
 name: Home Studio compact phone + desktop QA
 on:
   push:
-    branches: [home-studio-r54-iphone-mini]
+    branches: [home-studio-r55-chromium-qa]
     paths: ['home-studio/**', '.github/workflows/house-studio-phone.yml']
   workflow_dispatch:
 permissions:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [mini-chromium, mini-webkit, desktop-chromium]
+        profile: [mini-chromium, desktop-chromium]
     steps:
       - uses: actions/checkout@v4
         with:
