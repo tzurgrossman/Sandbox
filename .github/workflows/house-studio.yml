@@ -5,11 +5,11 @@ on:
       - main
       - 'home-studio-*'
     paths:
-      - 'home-studio/index.html'
-      - 'home-studio/smoke.cjs'
-      - 'home-studio/qa-views.json'
+      - 'home-studio/**'
+      - '!home-studio/**.md'
       - 'model/**'
       - '.github/workflows/house-studio.yml'
+      - '.github/workflows/house-studio-live.yml'
   workflow_dispatch:
     inputs:
       suite:
@@ -18,7 +18,7 @@ on:
         options: [quick, full]
         default: quick
       views:
-        description: 'Optional pipe-separated focused view names'
+        description: 'Optional pipe-separated focused view names (manual browser QA)'
         type: string
         required: false
 permissions:
