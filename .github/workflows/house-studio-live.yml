@@ -22,9 +22,10 @@ concurrency:
   group: house-studio-public-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  live:
+  public:
+    name: Public HTML verified
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +43,18 @@ jobs:
             sleep 10
           done
           echo "Public site did not match commit"; exit 1
+  live:
+    name: Live browser regression and visual QA
+    needs: public
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            home-studio
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
