@@ -9,3 +9,5 @@ Original image pixels were re-opened directly through chronological Library list
 - IMG_9226: red vertical niche fitting with central disk. Shape and placement estimated; light output assumed (not photographed powered).
 - IMG_9264: rectangular rear stone floodlight, distinct from cylindrical fittings in IMG_9269/9350. Reuse approximate rear-wall anchor; coordinate not surveyed.
 - Regression assertions cover area emitters, ceiling mounting, stair angles, niche fitting, floodlight and switching. No claim of calibrated lux or exact product dimensions.
+
+- R49 browser QA found the safe-room north partition's thicker bathroom-facing side hiding the pink accent. Register the bathroom wall finish to that face and translate the unchanged 170 × 80 cm tub and screen together; keep the safe-room dimensions and existing ray assertions. This is a model reconciliation, not a new construction specification.

@@ -2133,7 +2133,7 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){
  const counterMat=micro(material(0xf3eee4,.42),8,.00035),vanityOak=material(0xffffff,.52);
  const kOak=document.createElement('canvas');kOak.width=kOak.height=1024;const kOakCtx=kOak.getContext('2d'),kOakImg=kOakCtx.createImageData(1024,1024),kGrain=Float32Array.from({length:1024},()=>kr());
  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){const u=x+Math.sin(y*.006+x*.014)*4+Math.sin(y*.014+x*.008)*1.8,g=kGrain[(Math.floor(u)+2048)%1024],q=3*Math.sin(u*.105+1.2*Math.sin(y*.003))+2*Math.sin(u*.36)+4*Math.sin(u*.021)+8*(g-.5)+2*(kr()-.5),i=(y*1024+x)*4;kOakImg.data[i]=184+q;kOakImg.data[i+1]=148+q;kOakImg.data[i+2]=112+q;kOakImg.data[i+3]=255}kOakCtx.putImageData(kOakImg,0,0);vanityOak.map=texK(kOak);vanityOak.bumpMap=texK(kOak,false);vanityOak.bumpScale=.00018;
- const kx0=3.23,kx1=6.60,ky0=kidsRoomPlan.south-kidsRoomPlan.nsThickness-.012,ky1=-15.33,kh=3.04;
+ const kx0=3.23,kx1=6.60,ky0=kidsRoomPlan.south-kidsRoomPlan.nsThickness-.012,ky1=safeRoomPlan.north+safeRoomPlan.nsThickness,kh=3.04; // Safe-room north wall's bathroom-facing plane, not former thinner partition.
  const kp=(x,y,h=0)=>sitePoint(x,y,h);
  function kidsBox(name,x,y,h,w,hh,d,mat,r=0){const p=kp(x,y,h);return r?rounded(name,p[0],p[1],p[2],w,hh,d,mat,r):box(name,p[0],p[1],p[2],w,hh,d,mat)}
  function kidsUV(m,sx,sy){const p=m.geometry.attributes.position,n=m.geometry.attributes.normal,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i)+m.position.x,y=p.getY(i)+m.position.y,z=p.getZ(i)+m.position.z,ny=Math.abs(n.getY(i)),nx=Math.abs(n.getX(i));uv.setXY(i,(ny>.55?x:nx>.55?z:x)/sx,(ny>.55?z:y)/sy)}uv.needsUpdate=true;}
@@ -2158,7 +2158,7 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){
  kidsBox('Kids bathroom white ceiling',(kx0+kx1)/2,(ky0+kReturnY)/2,kh+.018,kx1-kx0,.036,ky0-kReturnY,white);
  kidsBox('Kids bathtub alcove white ceiling',(kx0+kReturnX)/2,(kReturnY+ky1)/2,kh+.018,kReturnX-kx0,.036,kReturnY-ky1,white);
  // Bathtub along pink wall, integrated terrazzo apron and white hollow acrylic shell.
- const tx=4.15,ty=-14.93,tw=1.70,td=.80,th=.55;
+ const tx=4.15,tw=1.70,td=.80,th=.55,ty=ky1+.022+td/2; // Keep tub and glass adjacent to the pink tile face.
  const apron=kidsBox('Kids bathtub terrazzo apron',tx,ty,th/2,tw,th,td,terrazzoMat);kidsUV(apron,.90,.90);
  // Remove the opaque top of the apron: build the cladding as four walls, not a solid block.
  group.remove(apron);apron.geometry.dispose();
@@ -2650,7 +2650,7 @@ const kidsBedroomDoor=key==='roomDoor3',bathDoor=key==='roomDoor4'||key==='roomD
  // cells, excluding existing local living/kitchen boards and both wet rooms.
  {const dryExclude=[[-1.75,D.W,0,D.L],[D.kitchen.left,D.W,D.kitchen.back,0],[-1.75,D.kitchen.left,D.kitchen.leftEnd,0],[-1.75,0,D.L,5.50]];
  function sourceRect(x0,y0,x1,y1){return [x0-10.65,x1-10.65,-y0-9.41,-y1-9.41]}
- dryExclude.push(sourceRect(kidsRoomPlan.west,kidsRoomPlan.north,kidsRoomPlan.east,kidsRoomPlan.south),sourceRect(kx0,ky0,kx1,kReturnY),sourceRect(3.23,-14.42,5.04,-15.33),sourceRect(4.51,-19.78,8.08,-21.56));
+ dryExclude.push(sourceRect(kidsRoomPlan.west,kidsRoomPlan.north,kidsRoomPlan.east,kidsRoomPlan.south),sourceRect(kx0,ky0,kx1,kReturnY),sourceRect(kx0,kReturnY,kReturnX,ky1),sourceRect(4.51,-19.78,8.08,-21.56));
  const allRects=[...dryFloorRects,...dryExclude],xs=[...new Set(allRects.flatMap(r=>r.slice(0,2)))].sort((a,b)=>a-b),zs=[...new Set(allRects.flatMap(r=>r.slice(2,4)))].sort((a,b)=>a-b),pos=[],norm=[],colors=[],uv=[];
  const contains=(r,x,z)=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3];
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){const x0=xs[i],x1=xs[i+1],z0=zs[j],z1=zs[j+1],x=(x0+x1)/2,z=(z0+z1)/2;
