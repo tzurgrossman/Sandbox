@@ -1136,7 +1136,7 @@ function walkBlocked(x,z,fx,fz){
 // Additional floor divisions are traced from ground(3).pdf and up(2).pdf, not surveyed.
 const roomWalls=[
  [0,3.15,-8.27,6.67,-8.27,null,null],[0,3.15,-12.25,6.67,-12.25,null,null],[0,3.15,-15.40,6.67,-15.40,5.42,6.32],
- [0,6.67,-8.27,6.67,-12.25,-11.9,-11.05],[0,6.67,-12.25,6.67,-14.48,-14.4,-13.6],[0,6.67,-15.40,6.67,-19.78,null,null],
+ [0,6.67,-8.27,6.67,-12.25,-11.9,-11.05],[0,6.67,-12.25,6.67,-14.48,-14.4,-13.6],[0,6.67,-14.75,6.67,-19.78,null,null],
  [0,3.15,-19.78,10.88,-19.78,6.82,7.72],[0,4.50,-19.78,4.50,-21.57,null,null],[0,8.08,-19.78,8.08,-21.57,null,null],
  [3.5,3.15,-8.15,6.67,-8.15,5.9,6.65],[3.5,3.15,-11.75,6.67,-11.75,5.9,6.65],[3.5,3.15,-13.75,6.67,-13.75,5.9,6.65],[3.5,3.15,-17.35,6.67,-17.35,null,null],
  [3.5,6.67,-8.15,6.67,-11.75,-11.55,-10.65],[3.5,6.67,-11.75,6.67,-13.75,-13.5,-12.75],[3.5,6.67,-13.75,6.67,-17.35,-15.1,-14.2],
@@ -2464,9 +2464,10 @@ const kidsBedroomDoor=key==='roomDoor3',bathDoor=key==='roomDoor4'||kidsBedroomD
     const hit=r.intersectObjects(solids,false)[0];checks.push({key,dx,height,clear:!hit,blocker:hit?.object.name||null});
    }
   }
-  for(const yy of [-15.8,-16.4,-18.1]){const p=sitePoint(6.67,yy,1.45);r.set(new T.Vector3(p[0]-.25,p[1],p[2]),new T.Vector3(1,0,0));r.far=.5;bedroomWest.push({y:yy,solid:r.intersectObjects(solids,false).some(q=>q.object.name==='Plan-traced partition')});}
+  for(const yy of [-14.90,-15.15,-15.30,-15.8,-16.4,-18.1]){const p=sitePoint(6.67,yy,1.45);r.set(new T.Vector3(p[0]-.25,p[1],p[2]),new T.Vector3(1,0,0));r.far=.5;bedroomWest.push({y:yy,solid:r.intersectObjects(solids,false).some(q=>q.object.name==='Plan-traced partition')});}
+  const cornerReturn=[];for(const yy of [-14.90,-15.15,-15.30])for(const height of [0.25,1.45,2.85,3.035]){const p=sitePoint(6.67,yy,height);r.set(new T.Vector3(p[0]+.25,height,p[2]),new T.Vector3(-1,0,0));r.far=.50;const hit=r.intersectObjects(solids,false).find(q=>q.object.name==='Plan-traced partition');cornerReturn.push({planY:yy,height,solid:!!hit});}
   const wall=sitePoint(6.67,-17.4,0);
-  return {doorPassages:checks,bedroomWest,wallClearance:planWallBlocks(wall[0]+.12,wall[2],0,wall[0]+.40,wall[2]),doorKeys:doorCollision.filter(d=>['roomDoor5','roomDoor6',masterDoor.key].includes(d.key)).map(d=>d.key)};
+  return {doorPassages:checks,bedroomWest,cornerReturn,wallClearance:planWallBlocks(wall[0]+.12,wall[2],0,wall[0]+.40,wall[2]),doorKeys:doorCollision.filter(d=>['roomDoor5','roomDoor6',masterDoor.key].includes(d.key)).map(d=>d.key)};
  }
  function pointSegmentDistance(x,z,ax,az,bx,bz){
   const vx=bx-ax,vz=bz-az,t=clamp(((x-ax)*vx+(z-az)*vz)/Math.max(1e-10,vx*vx+vz*vz),0,1);
@@ -2826,7 +2827,7 @@ function mountStudio(){
  const pretty={orbit:'Orbit',walk:'Walk',plan:'Floor plan',living:'Living room',wide:'Wide interior',kitchen:'Kitchen',dining:'Dining room',niche:'Dining niche',tv:'TV wall',glass:'Sliding doors',detail:'Furniture detail',sofaDetail:'Sofa detail',chairDetail:'Chair detail',whole:'Whole house',porch:'Terrace',outKitchen:'Outdoor kitchen',garden:'Garden',siteTop:'Overhead',siteSide:'Side view'};
  const app=el('div','',document.body);app.id='studioApp';
  const top=el('header','studio-top',app);top.style.display='flex';
- const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R37');
+ const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R38');
  const tools=el('div','studio-tools',top),navModes=el('div','studio-segment',tools);navModes.setAttribute('role','group');navModes.setAttribute('aria-label','Navigation mode');
  function viewButton(parent,key){const b=originalButtons.get(key);if(!b)throw Error('Missing camera '+key);b.textContent=pretty[key];b.setAttribute('aria-label',pretty[key]);parent.append(b);return b}
  for(const k of ['orbit','walk','plan'])viewButton(navModes,k);
