@@ -5,7 +5,9 @@ on:
       - main
       - 'home-studio-*'
     paths:
-      - 'home-studio/**'
+      - 'home-studio/index.html'
+      - 'home-studio/smoke.cjs'
+      - 'home-studio/qa-views.json'
       - 'model/**'
       - '.github/workflows/house-studio.yml'
   workflow_dispatch:
@@ -25,10 +27,45 @@ concurrency:
   group: house-studio-smoke-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
+  release-ready:
+    name: Release ready (static)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            home-studio
+            model
+      - name: Check syntax and required model assets (no browser install)
+        run: |
+          node home-studio/smoke.cjs --syntax-only
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const html = fs.readFileSync('home-studio/index.html', 'utf8');
+          const loader = html.match(/if\(bytes\.length!==([0-9]+)\)throw Error\('V10 byte count mismatch'\)/);
+          assert.ok(loader, 'Model loader byte-count contract not found');
+          const parts = html.match(/Array\.from\(\{length:([0-9]+)\},\(_,i\)=>fetch\('\.\.\/model\/part-'/);
+          assert.ok(parts, 'Model loader part-count contract not found');
+          let total = 0;
+          for (let i = 0; i < Number(parts[1]); i++) {
+            const file = `model/part-${String(i).padStart(2, '0')}.bin`;
+            const stat = fs.statSync(file);
+            assert.ok(stat.isFile() && stat.size > 0, `Missing/empty ${file}`);
+            total += stat.size;
+          }
+          assert.equal(total, Number(loader[1]), 'Model byte count mismatch');
+          console.log(`Release ready: ${parts[1]} model parts, ${total} bytes`);
+          NODE
   browser:
+    # Expensive regression is independent of release-ready. Branch pushes only run the static gate.
+    if: github.ref_name == 'main' || github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
-        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.suite == 'full' && '["full"]' || '["quick"]') || github.ref_name == 'main' && '["full"]' || '["quick"]') }}
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.suite == 'full' && '["full"]' || '["quick"]') || '["full"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
