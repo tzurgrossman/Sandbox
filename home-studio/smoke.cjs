@@ -110,9 +110,13 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   await setFixtureState(true);const fixtureOn=await fixtureAudit(),kitchenEmitters=fixtureOn.local.filter(a=>a.name.startsWith('Island pendant'));
   assert.equal(kitchenEmitters.length,2);assert.ok(Math.abs(kitchenEmitters[1].position[0]-kitchenEmitters[0].position[0]-.73)<.001);assert.ok(kitchenEmitters.every(a=>a.target[1]<a.position[1]));
   assert.equal(fixtureOn.local.filter(a=>a.name.includes('kitchen track')).length,7);
+  const strips=fixtureOn.local.filter(a=>a.name.includes('kitchen LED strip'));assert.equal(strips.length,5);assert.ok(strips.every(a=>a.type==='RectAreaLight'&&a.area[0]>.5&&a.area[1]===.016&&a.position[1]>a.target[1]));
+  const mounts=d.kidsBath.surfaceMounts;assert.equal(mounts.length,3);assert.equal(mounts.filter(a=>a.type==='cylinder').length,1);assert.ok(mounts.every(a=>Math.abs(a.top-3.04)<.001&&a.lens<a.top));
+  const stairBeams=fixtureOn.site.lights.filter(a=>a.profile==='stair-wall');assert.equal(stairBeams.length,4);assert.ok(stairBeams.every(a=>a.angle<.35));
+  assert.equal(fixtureOn.site.lights.filter(a=>a.profile==='entry-niche').length,1);
   assert.equal(fixtureOn.local.filter(a=>a.name.startsWith('Pergola down-only')).length,3);assert.ok(fixtureOn.local.filter(a=>a.name.startsWith('Pergola down-only')).every(a=>a.target[1]<a.position[1]));
   const mirrorLights=fixtureOn.site.lights.filter(a=>a.profile==='kids-vanity');assert.deepEqual(mirrorLights.map(a=>a.position[1]),[1.8,2]);assert.ok(mirrorLights.every(a=>a.intensity>0));
-  const extLights=fixtureOn.site.lights.filter(a=>a.profile==='exterior-directional');assert.equal(extLights.length,19);assert.ok(extLights.filter(a=>a.visible).length<=8);assert.ok(extLights.filter(a=>a.name==='Exterior up light').every(a=>a.target[1]>a.position[1]));
+  const extLights=fixtureOn.site.lights.filter(a=>a.profile==='exterior-directional');assert.equal(extLights.length,18);assert.equal(extLights.filter(a=>a.name==='Rear stone rectangular floodlight').length,1);assert.ok(extLights.filter(a=>a.visible).length<=8);assert.ok(extLights.filter(a=>a.name==='Exterior up light').every(a=>a.target[1]>a.position[1]));
   await setFixtureState(false);const fixtureOff=await fixtureAudit();assert.ok(fixtureOff.local.every(a=>a.intensity===0)&&fixtureOff.site.lights.every(a=>a.intensity===0)&&fixtureOff.site.lenses.every(a=>a===0),'Artificial fixture emission remains after lights off');
   await setFixtureState(true);results.push({check:'R48 fixture direction, registered lighting, switch and bounded exterior beams',on:fixtureOn,off:fixtureOff});
   // Exact box-intersection geometry, independent of raster shadow-map resolution.
