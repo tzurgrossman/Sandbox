@@ -1,0 +1,50 @@
+name: Home Studio WebKit diagnostic
+on:
+  push:
+    branches: [home-studio-r55-ios-textures]
+    paths: ['home-studio/index.html', 'home-studio/webkit-diagnostic.cjs', '.github/workflows/house-studio-webkit-diagnostic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hs-webkit-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  webkit:
+    name: WebKit diagnostic (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            home-studio
+            model
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser
+        run: |
+          npm install --no-save --prefer-offline --no-audit --no-fund playwright@1.51.1
+          if [ "$RUNNER_OS" = Linux ]; then
+            npx playwright install --with-deps webkit
+          else
+            npx playwright install webkit
+          fi
+      - name: Diagnose blank browser then actual Home Studio
+        env:
+          STUDIO_PROFILE: mini-webkit
+        run: |
+          python3 -m http.server 8765 >/tmp/house-studio-webkit-http.log 2>&1 &
+          node home-studio/webkit-diagnostic.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-diagnostic-${{ matrix.os }}
+          path: house-studio-phone-results/
+          retention-days: 7
