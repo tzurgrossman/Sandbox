@@ -1380,23 +1380,38 @@ async function attachSite(T,sc,exteriorPalette){
   function make(data){if(!data[po].length)return null;const o=new T.BufferGeometry();for(let k=0;k<keys.length;k++)o.setAttribute(keys[k],new T.Float32BufferAttribute(data[k],attrs[k].itemSize));o.computeBoundingBox();return o}
   g.dispose();return {outside:make(outside),inside:make(inside),cut};
  }
- function cutStairSlab(geo){
+ // R35: clip the actual envelope, including vertical slab rims. Local plan boxes
+ // are converted to scene coordinates; no whole-triangle centroid deletion.
+ const stairShellAudit={removedOpeningParts:0,windows:[],wallMeshes:[],sourceSlabCut:true};
+ function cutPlanBox(geo,x0,y0,x1,y1,h0,h1){
   const g=geo.index?geo.toNonIndexed():geo.clone(),attrs=Object.entries(g.attributes),p=g.attributes.position,values=Object.fromEntries(attrs.map(([k])=>[k,[]]));
-  const rect=[3.30-10.65,6.49-10.65,4.32-9.41,8.08-9.41];
+  const bounds=[[x0-10.65,x1-10.65],[h0,h1],[-Math.max(y0,y1)-9.41,-Math.min(y0,y1)-9.41]];
   function vertex(i){return Object.fromEntries(attrs.map(([k,a])=>[k,Array.from({length:a.itemSize},(_,j)=>a.getComponent(i,j))]))}
-  function interp(a,b,t){return Object.fromEntries(attrs.map(([k])=>[k,a[k].map((x,j)=>x+(b[k][j]-x)*t)]))}
-  function clip(poly,axis,limit,greater){let out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],u=a.position[axis]-limit,v=b.position[axis]-limit,inside=greater?u>=-1e-8:u<=1e-8,next=greater?v>=-1e-8:v<=1e-8;if(inside)out.push(a);if(inside!==next)out.push(interp(a,b,u/(u-v)))}return out}
-  function emit(poly){for(let i=1;i<poly.length-1;i++)for(const v of [poly[0],poly[i],poly[i+1]])for(const [k] of attrs)values[k].push(...v[k])}
-  for(let i=0;i<p.count;i+=3){const v=[vertex(i),vertex(i+1),vertex(i+2)];const levels=v.map(q=>q.position[1]);if(!(Math.max(...levels)-Math.min(...levels)<.012&&Math.min(...levels)>=3.20&&Math.max(...levels)<=3.512)){emit(v);continue}let remain=v;for(const [axis,limit,greater] of [[0,rect[0],true],[0,rect[1],false],[2,rect[2],true],[2,rect[3],false]]){emit(clip(remain,axis,limit,!greater));remain=clip(remain,axis,limit,greater);if(remain.length<3)break}}
-  const out=new T.BufferGeometry();for(const [k,a] of attrs)out.setAttribute(k,new T.Float32BufferAttribute(values[k],a.itemSize));g.dispose();return out
+  function lerp(a,b,t){return Object.fromEntries(attrs.map(([k])=>[k,a[k].map((v,j)=>v+(b[k][j]-v)*t)]))}
+  function split(poly,axis,edge,sign){const inside=[],outside=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],u=(a.position[axis]-edge)*sign,v=(b.position[axis]-edge)*sign;const yes=u>=-1e-8,next=v>=-1e-8;(yes?inside:outside).push(a);if(yes!==next){const q=lerp(a,b,u/(u-v));inside.push(q);outside.push(q)}}return [inside,outside]}
+  function emit(poly){for(let i=1;i+1<poly.length;i++){const a=poly[0].position,b=poly[i].position,c=poly[i+1].position,ab=new T.Vector3(...b).sub(new T.Vector3(...a)),ac=new T.Vector3(...c).sub(new T.Vector3(...a));if(ab.cross(ac).lengthSq()<1e-15)continue;for(const v of [poly[0],poly[i],poly[i+1]])for(const [k] of attrs)values[k].push(...v[k]);}}
+  for(let i=0;i<p.count;i+=3){let poly=[vertex(i),vertex(i+1),vertex(i+2)];if(bounds.some(([lo,hi],axis)=>Math.max(...poly.map(v=>v.position[axis]))<lo-1e-8||Math.min(...poly.map(v=>v.position[axis]))>hi+1e-8)){emit(poly);continue;}for(let axis=0;axis<3&&poly.length>=3;axis++)for(const [edge,sign] of [[bounds[axis][0],1],[bounds[axis][1],-1]]){const [yes,no]=split(poly,axis,edge,sign);emit(no);poly=yes;if(poly.length<3)break;}}
+  const out=new T.BufferGeometry();for(const [k,a] of attrs)out.setAttribute(k,new T.Float32BufferAttribute(values[k],a.itemSize));g.dispose();return out;
+ }
+ function cutStairSlab(geo){
+  // Whole structural floor band, not just horizontal faces. The narrow upper
+  // exit is cut separately so the guest WC ceiling remains outside the void.
+  for(const b of [[3.29,-8.09,5.94,-4.33,3.02,3.515],[5.93,-8.08,6.50,-7.04,3.02,3.515],
+   [3.075,-4.355,5.94,-4.085,-.005,6.36],
+   [3.075,-8.13,3.34,-7.13,.395,2.06]]){
+   const next=cutPlanBox(geo,...b);geo.dispose();geo=next;
+  }
+  return geo;
  }
  for(const o of originals){
   const name=origName(o);
   if(/^V5 |^010 Main rear terrace|^011 Outdoor kitchen|^022 High east|^023 Low east|^018 South living|^Living facade attached|^Living room slider|^V4 (table|sofa|lounge)/i.test(name)||/fire circle|fire stones|fire chair/i.test(name))continue;
   if(/^Kitchen front window/i.test(name)&&! /\/ (sill|head|jamb [LR])$/i.test(name))continue;
+  // These three opening assemblies are rebuilt at their reconciled locations.
+  if(/^(Tall west window|Stair tower (lower|tall) window)/i.test(name)){stairShellAudit.removedOpeningParts++;continue;}
   let geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);geo.applyMatrix4(sourceM);
   if(/^012 Ground-floor envelope/i.test(name)){const clipped=subset(geo,(x,y,z)=>x<.24||z>5.4||y>=3.06||(z< -4.12&&x>=.24));geo.dispose();if(!clipped)continue;geo=clipped;facadeAudit.frontEnvelopeRestored=true;}
-  if(/^01[23] /i.test(name)){const clipped=cutStairSlab(geo);geo.dispose();geo=clipped}
+  if(/^01[23] /i.test(name)){geo=cutStairSlab(geo);if(!geo.attributes.position.count){geo.dispose();continue;}}
   // The V10 ground consists of provisional extruded grade patches. Their vertical
   // skirts are not retaining walls. Remove the buried front skirts and grade under
   // the registered entry apron / central parking hardscape, leaving the actual wall meshes.
@@ -1565,8 +1580,56 @@ async function attachSite(T,sc,exteriorPalette){
  for(const [x0,y0,x1,y1] of foyerRects){const p=sitePoint((x0+x1)/2,(y0+y1)/2);
   const m=box('Entry finished white ceiling',p[0],D.H+.015,p[2],x1-x0,.03,y0-y1,foyerCeilingMat);foyerCeilings.push(m);}
  // As-built photo finish: warm-white painted steel plates/stringers and 40 mm oak.
- const stairSteel=material(0xe9e6dc,.48),stairOak=material(0xd2b58d,.62);
- const stairTex=new T.CanvasTexture(materialMap(3,true));stairTex.colorSpace=T.SRGBColorSpace;stairTex.wrapS=stairTex.wrapT=T.RepeatWrapping;stairTex.repeat.set(.85,.85);stairOak.map=stairTex;
+ const stairSteel=material(0xece8de,.49),stairOak=material(0xdcc3a0,.58);
+ const stairTile=tile.clone();stairTile.color.setHex(0x9d9b95);
+ const stairPaint=material(0xebe8e2,.9),stairCeil=material(0xffffff,.95),stairFrame=material(0x493126,.43),stairSill=material(0xd8d2c5,.72);
+ const stairGlass=new T.MeshPhysicalMaterial({color:0xe6ecec,transparent:true,opacity:.12,roughness:.09,depthWrite:false,side:T.DoubleSide});
+ function stairWall(name,x0,y0,x1,y1,h0,h1){
+  if(x1-x0<.002||Math.abs(y1-y0)<.002||h1-h0<.002)return;
+  const p=sitePoint((x0+x1)/2,(y0+y1)/2,(h0+h1)/2);
+  const m=box(name,...p,x1-x0,h1-h0,Math.abs(y1-y0),stairPaint);
+  boundaryMeshes.push(m);stairShellAudit.wallMeshes.push(m);return m;
+ }
+ // North wall: two vertically aligned windows, 1 m wide, 0.90 / 2.10 m
+ // scheduled heights. Sill levels are photo-informed estimates.
+ const northOpenings=[{id:'lower',x0:3.34,x1:4.34,h0:1.58,h1:2.48,bars:0},{id:'upper',x0:3.34,x1:4.34,h0:3.50,h1:5.60,bars:3}];
+ const nx0=3.081,nx1=5.94,ny0=-4.35,ny1=-4.099;
+ stairWall('Stair north solid left jamb wall',nx0,ny0,3.34,ny1,0,6.36);
+ stairWall('Stair north solid right jamb wall',4.34,ny0,nx1,ny1,0,6.36);
+ for(const [a,b] of [[0,1.58],[2.48,3.50],[5.60,6.36]])stairWall('Stair north continuous wall between openings',3.34,ny0,4.34,ny1,a,b);
+ function stairWindow(id,alongX,lo,hi,plane,h0,h1,bars){
+  const w=hi-lo,ht=h1-h0,mid=(hi+lo)/2,cy=(h0+h1)/2,rail=.038;
+  const part=(name,u,v,ww,hh,dd,mat)=>{
+   const p=alongX?sitePoint(u,plane,v):sitePoint(plane,u,v);
+   const m=box('Stair '+id+' '+name,...p,alongX?ww:dd,hh,alongX?dd:ww,mat);
+   if(mat===stairGlass){m.castShadow=false;glass.push(m);}return m;
+  };
+  for(const u of [lo+rail/2,hi-rail/2])part('dark brown jamb',u,cy,rail,ht,.055,stairFrame);
+  for(const v of [h0+rail/2,h1-rail/2])part('dark brown rail',mid,v,w-2*rail,rail,.055,stairFrame);
+  for(let k=1;k<=bars;k++)part('horizontal transom',mid,h0+ht*k/(bars+1),w-2*rail,rail,.055,stairFrame);
+  for(let k=0;k<=bars;k++){const a=h0+ht*k/(bars+1)+rail,b=h0+ht*(k+1)/(bars+1)-rail;part('clear pane',mid,(a+b)/2,w-2*rail,b-a,.014,stairGlass);}
+  const sp=alongX?sitePoint(mid,plane-.035,h0-.012):sitePoint(plane+.035,mid,h0-.012);
+  box('Stair '+id+' projecting limestone sill',...sp,alongX?w+.065:.27,.026,alongX?.27:w+.065,stairSill);
+  stairShellAudit.windows.push({id,width:w,height:ht,bars,center:mid,sill:h0});
+ }
+ for(const o of northOpenings)stairWindow(o.id,true,o.x0,o.x1,-4.19,o.h0,o.h1,o.bars);
+ // A11 is the entrance-to-unit window, behind the first stair flight, not alongside it.
+ // Close its former GLB aperture and place it near the south end of the west wall as on A11.
+ stairWall('Stair west blank wall repair',3.081,-6.315,3.33,-5.455,.395,2.105);
+ stairWindow('unit entrance',false,-8.13,-7.13,3.19,.40,2.05,0);
+ // Seal the visible mid-floor gap below the upper south partition; retain its door.
+ stairWall('Stair south full-height wall seam',3.30,-8.21,5.90,-8.09,3.02,3.51);
+ // The long return flight runs against a wall, not a floating half-height slab.
+ stairWall('Stair east return flight wall',5.94,-7.05,6.06,-4.35,3.02,6.36);
+ const cp=sitePoint(4.64,-6.25,6.35);
+ box('Stairwell white ceiling',...cp,2.62,.045,3.80,stairCeil);
+ // Wall-mounted split AC shown above the high return flight in construction photos.
+ const acp=sitePoint(5.86,-6.49,5.83);
+ box('Stair upper white split AC',...acp,.19,.27,.85,white);
+ box('Stair AC dark outlet',acp[0]-.099,acp[1]-.075,acp[2],.012,.047,.71,darkGap);
+ for(let k=0;k<3;k++)box('Stair AC outlet louvre',acp[0]-.108,acp[1]-.09+k*.015,acp[2],.018,.005,.71,white);
+
+ const stairTex=new T.CanvasTexture(materialMap(1,true));stairTex.colorSpace=T.SRGBColorSpace;stairTex.wrapS=stairTex.wrapT=T.RepeatWrapping;stairTex.repeat.set(.85,.85);stairOak.map=stairTex;
  function tread(s,mat,thick,offset=0,shrink=false){
   const pts=s.poly,shape=new T.Shape();pts.forEach((p,i)=>i?shape.lineTo(...p):shape.moveTo(...p));shape.closePath();
   const g=new T.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false});g.translate(0,0,stairElevation(s.n)-thick-offset);g.applyMatrix4(sourceM);
@@ -1576,7 +1639,7 @@ async function attachSite(T,sc,exteriorPalette){
  for(const st of stairPlan){
   // Finished state: oak over the narrow steel supports, with the photographed grey tile at the upper corridor.
   const depth=st.n===20?.02:.04;
-  tread(st,st.n===20?tile:stairOak,depth);
+  tread(st,st.n===20?stairTile:stairOak,depth);
   // Rectangular steel treads are 180 mm deep; the wooden tread covers the 280 mm going.
   if(st.axis==='landing'){tread(st,stairSteel,.012,depth);continue}
   const p=st.poly.map(q=>q.slice()),axis=st.axis==='east'?0:1,min=Math.min(...p.map(q=>q[axis])),max=Math.max(...p.map(q=>q[axis])),mid=(min+max)/2;for(const q of p)q[axis]=mid+(q[axis]-mid)*(.18/.28);
@@ -1614,13 +1677,13 @@ async function attachSite(T,sc,exteriorPalette){
   beam([x,y,h1+.03],[x2,y2,h2+.03],.028,.025,stairSteel,'White guard bottom rail');
  }
  guard(4.31,-6.75,4.31,-5.35,.175,1.05);
- guard(4.31,-5.35,4.93,-5.35,1.05,1.75);
- guard(4.93,-5.35,4.93,-7.03,1.75,2.975);
+ guard(4.31,-5.35,4.93,-5.35,1.05,1.60);
+ guard(4.93,-5.35,4.93,-7.03,1.60,2.975);
  guard(4.93,-7.03,4.93,-8.05,2.975,2.975);
  guard(4.93,-8.05,5.93,-8.05,2.975,2.975);
  guard(5.93,-8.05,6.49,-8.05,2.975,3.5);
  // Upper void guard retained; leave the corridor exit unobstructed.
- guard(3.33,-8.08,4.90,-8.08,3.5,3.5);
+ // No freestanding guard on the solid south wall (the photos show a blank wall).
  // Photo-confirmed cylindrical up/down stairwell wall fixtures; approximate mounting positions.
  const stairLens=material(0xfdf4e8,.55);
  for(const [yy,hh] of [[-6.45,2.15],[-4.78,2.85]]){
@@ -2328,7 +2391,7 @@ const bathDoor=key==='roomDoor4',isMasterEntry=key===masterDoor.key;if(isMasterE
   for(const [name,r] of Object.entries(terraceFootprints))for(let x=r[0]+.08;x<r[1]-.03;x+=.20)for(let z=r[2]+.08;z<r[3]-.03;z+=.20){probe.set(new T.Vector3(x,.45,z),new T.Vector3(0,-1,0));probe.far=.70;const hits=probe.intersectObjects([...lawnMeshes,...constructionLawnMeshes.filter(m=>m.visible)],false);if(hits.length)samples.push({name,x,z,mesh:hits[0].object.name})}
   return {...lawnAudit,existing:terraceExisting,remainingOverlap:samples.filter(s=>s.name==='kitchen').length,mainOverlap:samples.filter(s=>s.name==='main').length,plannedSamples:samples.slice(0,20),constructionVisible:constructionLawnMeshes.filter(m=>m.visible).length};
  }
- return {group,glass,bounceAudit:()=>siteBounces.map(b=>b.light.intensity),count:originals.length,finishAudit:()=>Object.fromEntries(Object.entries(finishAudit).map(([k,v])=>[k,v.slice()])),detailAudit:()=>({...detailCounts,sharedParquet:{...sharedParquetAudit},frontWalk:{...frontWalkAudit,registered:frontHardscape.length},daylightFills:daylightFills.length,directionalDownlights:lights.filter(l=>l.isSpotLight&&l.userData.fixtureProfile!=='master-track').length,masterTrackLights:lights.filter(l=>l.isSpotLight&&l.userData.fixtureProfile==='master-track').length,sharedMicroMaps:microMaps.size,sitePbr:{profiles:[...microMaps.entries()].map(([id,m])=>({id,...m.audit,linear:m.normal.colorSpace===T.NoColorSpace&&m.rough.colorSpace===T.NoColorSpace})),bytes:[...microMaps.values()].reduce((n,m)=>n+m.audit.bytes,0)},neighborhood:{...neighborhoodAudit},facade:{...facadeAudit},kidsBath:{...kidsBathAudit},entryFinish:auditEntryFinish(),masterBedroom:{...masterAudit,ceilingColor:masterCeiling.color.getHexString(),apertureRays:auditMasterApertures(),fanBlades:group.children.filter(o=>o.name==='Master fan carved wood blade').length,trackHeads:group.children.filter(o=>o.name==='Master wardrobe track spotlight').length,wardrobeDoors:joineryAudit.N7.doorCount},joinery:auditJoinery(),terraceGround:terraceGroundAudit()}),geometryAudit(){const treadResults=stairPlan.map(st=>{const p=st.poly.reduce((a,b)=>[a[0]+b[0]/st.poly.length,a[1]+b[1]/st.poly.length],[0,0]),q=sitePoint(p[0],p[1],stairElevation(st.n));ray.set(new T.Vector3(q[0],q[1]+.045,q[2]),down);ray.far=.09;const hit=ray.intersectObjects(floors,false).find(h=>h.object.name==='Stair '+st.n+' walking surface');return {n:st.n,y:hit?.point.y??null,expected:q[1]}});return {treads:treadResults,nicheMeshes:group.children.filter(o=>/^Entrance niche/.test(o.name)).length,openingCount:moving.length,masterGlass:group.children.filter(o=>o.name==='Master shower fixed clear glass 800x2400').map(o=>({width:o.geometry.parameters.depth,height:o.geometry.parameters.height,thickness:o.geometry.parameters.width,center:o.position.toArray()}))}},openingMeshes(){return moving.map(m=>({key:m.key,obj:m.obj}))},openingAudit(){return moving.map(m=>({key:m.key,progress:m.v,position:m.obj.position.toArray(),rotation:m.obj.rotation[m.angleAxis||'y'],kind:m.furniture?furnitureSpecs[m.key].kind:m.angleAxis==='z'?'tilt':m.angle?'hinge':'slide',displacement:m.obj.position.distanceTo(m.base),parts:m.obj.isGroup?m.obj.children.length:1}))},
+ return {group,glass,bounceAudit:()=>siteBounces.map(b=>b.light.intensity),count:originals.length,finishAudit:()=>Object.fromEntries(Object.entries(finishAudit).map(([k,v])=>[k,v.slice()])),detailAudit:()=>({...detailCounts,sharedParquet:{...sharedParquetAudit},frontWalk:{...frontWalkAudit,registered:frontHardscape.length},daylightFills:daylightFills.length,directionalDownlights:lights.filter(l=>l.isSpotLight&&!['master-track','stair-wall'].includes(l.userData.fixtureProfile)).length,stairWallLights:lights.filter(l=>l.userData.fixtureProfile==='stair-wall').length,masterTrackLights:lights.filter(l=>l.isSpotLight&&l.userData.fixtureProfile==='master-track').length,sharedMicroMaps:microMaps.size,sitePbr:{profiles:[...microMaps.entries()].map(([id,m])=>({id,...m.audit,linear:m.normal.colorSpace===T.NoColorSpace&&m.rough.colorSpace===T.NoColorSpace})),bytes:[...microMaps.values()].reduce((n,m)=>n+m.audit.bytes,0)},neighborhood:{...neighborhoodAudit},facade:{...facadeAudit},kidsBath:{...kidsBathAudit},entryFinish:auditEntryFinish(),masterBedroom:{...masterAudit,ceilingColor:masterCeiling.color.getHexString(),apertureRays:auditMasterApertures(),fanBlades:group.children.filter(o=>o.name==='Master fan carved wood blade').length,trackHeads:group.children.filter(o=>o.name==='Master wardrobe track spotlight').length,wardrobeDoors:joineryAudit.N7.doorCount},joinery:auditJoinery(),terraceGround:terraceGroundAudit()}),geometryAudit(){group.updateMatrixWorld(true);const stairRay=new T.Raycaster();const check=(x,y,h,dir,far)=>{stairRay.set(new T.Vector3(...sitePoint(x,y,h)),new T.Vector3(...dir));stairRay.far=far;return stairRay.intersectObjects(boundaryMeshes,false).filter(v=>v.distance>.002).map(v=>v.object.name);};const stairShell={removedOpeningParts:stairShellAudit.removedOpeningParts,windows:stairShellAudit.windows,openingRays:[[3.84,-4.65,2.03],[3.84,-4.65,4.55]].map(p=>({height:p[2],hits:check(...p,[0,0,-1],.65)})),solidWest:check(3.65,-5.89,1.20,[-1,0,0],.65),voidRays:[[3.83,-5.00],[4.55,-6.10],[5.43,-6.50]].map(p=>({plan:p,hits:check(...p,3.00,[0,1,0],.53)}))};const treadResults=stairPlan.map(st=>{const p=st.poly.reduce((a,b)=>[a[0]+b[0]/st.poly.length,a[1]+b[1]/st.poly.length],[0,0]),q=sitePoint(p[0],p[1],stairElevation(st.n));ray.set(new T.Vector3(q[0],q[1]+.045,q[2]),down);ray.far=.09;const hit=ray.intersectObjects(floors,false).find(h=>h.object.name==='Stair '+st.n+' walking surface');return {n:st.n,y:hit?.point.y??null,expected:q[1]}});return {treads:treadResults,stairShell,nicheMeshes:group.children.filter(o=>/^Entrance niche/.test(o.name)).length,openingCount:moving.length,masterGlass:group.children.filter(o=>o.name==='Master shower fixed clear glass 800x2400').map(o=>({width:o.geometry.parameters.depth,height:o.geometry.parameters.height,thickness:o.geometry.parameters.width,center:o.position.toArray()}))}},openingMeshes(){return moving.map(m=>({key:m.key,obj:m.obj}))},openingAudit(){return moving.map(m=>({key:m.key,progress:m.v,position:m.obj.position.toArray(),rotation:m.obj.rotation[m.angleAxis||'y'],kind:m.furniture?furnitureSpecs[m.key].kind:m.angleAxis==='z'?'tilt':m.angle?'hinge':'slide',displacement:m.obj.position.distanceTo(m.base),parts:m.obj.isGroup?m.obj.children.length:1}))},
  floor(x,z,h){ray.set(new T.Vector3(x,h+.33,z),down);ray.far=1.15;
   const support=surfaces=>ray.intersectObjects(surfaces,false).find(hit=>hit.object.visible&&hit.point.y<=h+.33&&hit.point.y>=h-.7&&(!hit.face||Math.abs(hit.face.normal.y)>.35));
   // The actual hardscape takes precedence over provisional earth/grade where both overlap.
@@ -2657,7 +2720,7 @@ function mountStudio(){
  const pretty={orbit:'Orbit',walk:'Walk',plan:'Floor plan',living:'Living room',wide:'Wide interior',kitchen:'Kitchen',dining:'Dining room',niche:'Dining niche',tv:'TV wall',glass:'Sliding doors',detail:'Furniture detail',sofaDetail:'Sofa detail',chairDetail:'Chair detail',whole:'Whole house',porch:'Terrace',outKitchen:'Outdoor kitchen',garden:'Garden',siteTop:'Overhead',siteSide:'Side view'};
  const app=el('div','',document.body);app.id='studioApp';
  const top=el('header','studio-top',app);top.style.display='flex';
- const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R34');
+ const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R35');
  const tools=el('div','studio-tools',top),navModes=el('div','studio-segment',tools);navModes.setAttribute('role','group');navModes.setAttribute('aria-label','Navigation mode');
  function viewButton(parent,key){const b=originalButtons.get(key);if(!b)throw Error('Missing camera '+key);b.textContent=pretty[key];b.setAttribute('aria-label',pretty[key]);parent.append(b);return b}
  for(const k of ['orbit','walk','plan'])viewButton(navModes,k);
@@ -2667,8 +2730,8 @@ function mountStudio(){
  const actions=el('div','studio-top-actions',top);const terraceTop=button(actions,'Finished design · show existing',()=>terraceExisting?showPlannedTerrace():setTerraceExisting(true),'terraceStateTop');terraceTop.setAttribute('aria-pressed','false');terraceTop.title='Toggle completed design and existing construction';move(actions,'labSave');$('labSave').textContent='Snapshot';$('labSave').classList.add('studio-primary');$('labSave').title='Render and save a native high-resolution PNG (plan: SVG)';
  const workspace=el('main','studio-workspace inspector-closed',app),nav=el('nav','studio-nav',workspace);nav.id='studioNav';nav.setAttribute('aria-label','Saved camera views');el('div','studio-nav-heading',nav,'Saved views');
  const addPlace=(parent,name,p,at,h=0)=>{const b=button(parent,name,()=>setWalkPlace(name,p,at,h));b.dataset.place=name;if(!['Living room','Kitchen','Dining room','Terrace','Outdoor kitchen','Pergola'].includes(name)){b.dataset.needsSite='true';b.disabled=!siteReady;}return b};
- const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Entrance · ceiling & joinery',[.85,0,.80],sitePoint(9.05,-8.1,2.0)],['Staircase',sitePoint(4.0,-7.55),sitePoint(4.0,-4.35,2.2)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Corridor storage',sitePoint(7.22,-10.22),sitePoint(7.93,-13.25,1.30)],['Master bedroom',sitePoint(7.18,-15.55),sitePoint(9.68,-18.00,1.60)],['Master wardrobe',sitePoint(8.40,-19.15),sitePoint(8.30,-15.00,1.67)],['Master bedroom · glazing',sitePoint(7.13,-15.83),sitePoint(9.84,-17.88,1.58)],['Master patio',sitePoint(9.03,-20.30),sitePoint(8.55,-23.55,1.42)],['Master bathroom',sitePoint(6.74,-20.04),sitePoint(5.14,-21.32,1.36)],['Parents bath · shower',sitePoint(5.31,-20.03),sitePoint(4.68,-20.85,1.46)],['Parents bath · vanity',sitePoint(7.22,-20.05),sitePoint(7.28,-21.33,1.31)],['Kids bathroom',sitePoint(6.36,-13.96),sitePoint(3.23,-13.69,1.45)],['Kids bath · doorway',sitePoint(7.02,-13.96),sitePoint(3.23,-13.69,1.45)],['Kids bath · vanity',sitePoint(5.78,-14.02),sitePoint(5.46,-12.42,1.37)],['Kids bath · laundry',sitePoint(5.05,-13.82),sitePoint(3.50,-12.80,1.05)],['Kids bath · tub',sitePoint(4.62,-13.72),sitePoint(4.15,-14.94,1.06)]])addPlace(interior,name,p,at);
- const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(7.10,-7.65),sitePoint(5.2,-6.5,2.7),3.5);addPlace(upstairs,'Staircase · first turn',sitePoint(3.83,-4.85),sitePoint(5.55,-4.85,2.9),1.05);addPlace(upstairs,'Staircase · upper flight',sitePoint(5.43,-5.77),sitePoint(5.43,-7.54,4.4),2.10);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
+ const interior=el('div','studio-nav-group',nav);el('h2','',interior,'Ground floor');for(const [name,p,at] of [['Living room',[.6,0,.25],[3.75,.9,3.2]],['Kitchen',[1.85,0,1],[2.75,1.15,-2.55]],['Dining room',[1.3,0,.75],[-.28,1.25,3.1]],['Entrance',sitePoint(9.5,-8.6),sitePoint(9.3,-7.66,1.3)],['Entrance niche',sitePoint(9.78,-8.65),sitePoint(8.22,-8.23,1.25)],['Entrance · ceiling & joinery',[.85,0,.80],sitePoint(9.05,-8.1,2.0)],['Staircase',sitePoint(3.83,-7.05),sitePoint(3.98,-4.35,2.75)],['Guest WC',sitePoint(6.98,-6.64),sitePoint(6.4,-5.5,1.0)],['Bedroom',sitePoint(5.95,-10),sitePoint(3.4,-10,1.3)],['Corridor storage',sitePoint(7.22,-10.22),sitePoint(7.93,-13.25,1.30)],['Master bedroom',sitePoint(7.18,-15.55),sitePoint(9.68,-18.00,1.60)],['Master wardrobe',sitePoint(8.40,-19.15),sitePoint(8.30,-15.00,1.67)],['Master bedroom · glazing',sitePoint(7.13,-15.83),sitePoint(9.84,-17.88,1.58)],['Master patio',sitePoint(9.03,-20.30),sitePoint(8.55,-23.55,1.42)],['Master bathroom',sitePoint(6.74,-20.04),sitePoint(5.14,-21.32,1.36)],['Parents bath · shower',sitePoint(5.31,-20.03),sitePoint(4.68,-20.85,1.46)],['Parents bath · vanity',sitePoint(7.22,-20.05),sitePoint(7.28,-21.33,1.31)],['Kids bathroom',sitePoint(6.36,-13.96),sitePoint(3.23,-13.69,1.45)],['Kids bath · doorway',sitePoint(7.02,-13.96),sitePoint(3.23,-13.69,1.45)],['Kids bath · vanity',sitePoint(5.78,-14.02),sitePoint(5.46,-12.42,1.37)],['Kids bath · laundry',sitePoint(5.05,-13.82),sitePoint(3.50,-12.80,1.05)],['Kids bath · tub',sitePoint(4.62,-13.72),sitePoint(4.15,-14.94,1.06)]])addPlace(interior,name,p,at);
+ const upstairs=el('div','studio-nav-group',nav);el('h2','',upstairs,'Upper floor');addPlace(upstairs,'Stair landing',sitePoint(6.95,-7.55),sitePoint(5.43,-6.45,3.6),3.5);addPlace(upstairs,'Staircase · first turn',sitePoint(3.83,-4.85),sitePoint(5.55,-4.85,2.9),1.05);addPlace(upstairs,'Staircase · upper flight',sitePoint(5.43,-5.77),sitePoint(5.43,-7.54,4.1),2.10);addPlace(upstairs,'North bedroom',sitePoint(5.95,-10.1),sitePoint(3.4,-10.1,4.7),3.5);addPlace(upstairs,'South bedroom',sitePoint(5.95,-15.5),sitePoint(3.4,-15.5,4.7),3.5);addPlace(upstairs,'Central room',sitePoint(8.8,-12),sitePoint(8.8,-14.7,4.7),3.5);addPlace(upstairs,'Bathroom',sitePoint(4.8,-12.8),sitePoint(3.4,-12.8,4.7),3.5);
  const exterior=el('div','studio-nav-group',nav);el('h2','',exterior,'Outside');const eastRef=button(exterior,'Construction photo · east',terracePhotoView);eastRef.dataset.place='Terrace · east reference';eastRef.dataset.needsSite='true';eastRef.disabled=!siteReady;for(const [name,p,at,h] of [['Terrace',[1.2,0,10.5],[3.6,2.05,6.4],0],['Pergola',[.85,0,6.25],[3.25,2.75,10.1],0],['Outdoor kitchen',[2.55,0,12.35],[4.90,1.30,12.30],0],['Garden',sitePoint(8.7,-24.5),sitePoint(10.5,-18,1.2),0],['Street & parking',sitePoint(12.5,1),sitePoint(13.5,-5.1,1.95),-.75],['Parking',sitePoint(13.1,-1.05),sitePoint(13.4,-4.95,1.55),-.75],['Front façade',sitePoint(15.2,-.3),sitePoint(13.5,-5.03,2.5),-.75],['Across street',sitePoint(10.5,7.0),sitePoint(10.5,-5.2,2.8),-.75],['Street · neighborhood',sitePoint(12.4,-.25),sitePoint(9.2,8.5,1.7),-.75],['Front stone · close',sitePoint(13.5,-.85),sitePoint(13.5,-5.03,2.8),-.75],['Front stone · oblique',sitePoint(16.0,-.25),sitePoint(13.4,-5.03,2.7),-.75],['Entry & front walls',sitePoint(8.5,-2.20),sitePoint(9.0,-7.65,1.8),-.55],['Front steps · street access',sitePoint(8.5,-3.16),sitePoint(8.5,.85,1.0),-.02],['Rear stone & façade',sitePoint(5.5,-25.0),sitePoint(6.5,-19.5,2.4),0],['East exterior',sitePoint(15.8,-23.0),sitePoint(14.0,-13.0,2.0),0],['Rear · neighborhood',sitePoint(8.7,-23.4),sitePoint(8.7,-32,2.0),0],['Front play area',sitePoint(5.1,-1.7),sitePoint(3.9,-2.2,1),-.17],['West path',sitePoint(2.55,-5.7),sitePoint(2.55,-20,1),-.02],['Master terrace',sitePoint(8.1,-22.4),sitePoint(7.5,-19.8,1),-.03]])addPlace(exterior,name,p,at,h);
  const overview=el('div','studio-nav-group',nav);el('h2','',overview,'Overview');['whole','siteTop','siteSide'].forEach(k=>viewButton(overview,k));const more=el('details','studio-nav-group studio-details',nav);el('summary','',more,'Detail views');['living','wide','kitchen','dining','niche','tv','glass','porch','outKitchen','garden','detail','sofaDetail','chairDetail'].forEach(k=>viewButton(more,k));
  const stage=el('section','studio-stage',workspace);stage.setAttribute('aria-label','House viewport');move(stage,'viewport');
