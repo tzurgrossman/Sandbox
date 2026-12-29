@@ -1329,10 +1329,10 @@ function makeExteriorPalette(T,anisotropy){
     a.strokeStyle='rgba(255,255,255,.15)';a.lineWidth=1;a.strokeRect(u+gap+.8,v+gap+.8,ww-2*gap-1.6,dd-2*gap-1.6);
    }flecks(a,90000,2,.055);flecks(h,60000,2,.06);
   }else if(kind==='stucco'){
-   fill(a,'#efeee8');fill(h,'#999');
+   if(compactIOS){const ci=a.createImageData(W,H),hi=h.createImageData(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=(r()-.5)*17+2*Math.sin(x*.073)*Math.cos(y*.061);ci.data[i]=239+v;ci.data[i+1]=238+v;ci.data[i+2]=232+v;ci.data[i+3]=255;hi.data[i]=hi.data[i+1]=hi.data[i+2]=153+v*2;hi.data[i+3]=255;}a.putImageData(ci,0,0);h.putImageData(hi,0,0);}else{fill(a,'#efeee8');fill(h,'#999');
    // Fine sprayed mineral render, with rounded grain and low-frequency trowel variation.
    for(let i=0;i<phoneDetailCount(10000);i++){const x=r()*W,y=r()*H,rx=5+r()*18,ry=3+r()*11;h.fillStyle=i%2?'rgba(255,255,255,.047)':'rgba(30,30,30,.04)';h.beginPath();h.ellipse(x,y,rx,ry,r()*Math.PI,0,Math.PI*2);h.fill();}
-   for(let i=0;i<phoneDetailCount(185000);i++){const x=r()*W,y=r()*H,s=1+r()*4.8;h.fillStyle=i%2?'rgba(255,255,255,.31)':'rgba(32,30,28,.25)';h.beginPath();h.ellipse(x,y,s,s*(.45+r()*.48),r()*Math.PI,0,Math.PI*2);h.fill();a.fillStyle=i%2?'rgba(255,255,255,.065)':'rgba(90,82,67,.035)';a.fillRect(x,y,s*.8,s*.65);}
+   for(let i=0;i<phoneDetailCount(185000);i++){const x=r()*W,y=r()*H,s=1+r()*4.8;h.fillStyle=i%2?'rgba(255,255,255,.31)':'rgba(32,30,28,.25)';h.beginPath();h.ellipse(x,y,s,s*(.45+r()*.48),r()*Math.PI,0,Math.PI*2);h.fill();a.fillStyle=i%2?'rgba(255,255,255,.065)':'rgba(90,82,67,.035)';a.fillRect(x,y,s*.8,s*.65);}}
 
   }else if(kind==='stone'){
    // Photo-calibrated irregular rubble limestone, rather than repeated masonry courses.
@@ -1359,7 +1359,7 @@ function makeExteriorPalette(T,anisotropy){
     const patch=document.createElement('canvas');patch.width=patch.height=512;const ctx=patch.getContext('2d'),im=ctx.createImageData(512,512);
     for(let y=0;y<512;y++)for(let x=0;x<512;x++){const u=x/512,v=y/512,q=sample(grids[0],u,v),m=sample(grids[1],u,v),f=sample(grids[2],u,v),i=(y*512+x)*4;im.data[i]=65+25*q+19*m;im.data[i+1]=89+29*q+17*m+12*f;im.data[i+2]=35+15*q+11*f;im.data[i+3]=255;}
     ctx.putImageData(im,0,0);a.imageSmoothingQuality='high';a.drawImage(patch,0,0,W,H);fill(h,'#999');
-    for(let i=0;i<phoneDetailCount(80000);i++){const x=r()*W,y=r()*H,angle=r()*Math.PI*2,len=4+r()*11,w=.7+r()*1.9,dx=Math.cos(angle)*len,dy=Math.sin(angle)*len,tone=r();
+    for(let i=0;i<(compactIOS?0:phoneDetailCount(80000));i++){const x=r()*W,y=r()*H,angle=r()*Math.PI*2,len=4+r()*11,w=.7+r()*1.9,dx=Math.cos(angle)*len,dy=Math.sin(angle)*len,tone=r();
      a.strokeStyle=tone<.24?'rgba(35,54,19,.34)':tone>.75?'rgba(159,176,79,.30)':'rgba(93,130,45,.34)';h.strokeStyle=tone<.24?'rgba(30,30,30,.23)':'rgba(225,225,225,.28)';a.lineWidth=w;h.lineWidth=w;
      for(const ox of x+dx<0?[0,W]:x+dx>W?[0,-W]:[0])for(const oy of y+dy<0?[0,H]:y+dy>H?[0,-H]:[0])for(const c of [a,h]){c.beginPath();c.moveTo(x+ox,y+oy);c.lineTo(x+ox+dx,y+oy+dy);c.stroke();}
     }
