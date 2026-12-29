@@ -1160,7 +1160,7 @@ const stairPlan=[
  {n:17,poly:[[4.93,-7.03],[5.93,-7.03],[5.93,-8.05],[4.93,-8.05]],axis:'landing'},
  {n:18,poly:[[5.93,-8.05],[6.21,-8.05],[6.21,-7.05],[5.93,-7.05]],axis:'east'},
  {n:19,poly:[[6.21,-8.05],[6.49,-8.05],[6.49,-7.05],[6.21,-7.05]],axis:'east'},
- {n:20,poly:[[6.49,-8.15],[7.49,-8.15],[7.49,-7.05],[6.49,-7.05]],axis:'landing'}
+ {n:20,poly:[[6.49,-8.15],[7.82,-8.15],[7.82,-7.05],[6.49,-7.05]],axis:'landing'}
 ];
 function stairElevation(n){return n*.175}
 function validateStairPlan(){const area=p=>Math.abs(p.reduce((a,q,i)=>{let r=p[(i+1)%p.length];return a+q[0]*r[1]-r[0]*q[1]},0))/2;
@@ -1396,7 +1396,7 @@ async function attachSite(T,sc,exteriorPalette){
  function cutStairSlab(geo){
   // Whole structural floor band, not just horizontal faces. The narrow upper
   // exit is cut separately so the guest WC ceiling remains outside the void.
-  for(const b of [[3.29,-8.15,5.94,-4.33,3.02,3.515],[5.93,-8.15,7.49,-7.04,3.02,3.515],
+  for(const b of [[3.29,-8.15,5.94,-4.33,3.02,3.515],[5.93,-8.15,7.82,-7.04,3.02,3.515],
    [3.075,-4.355,5.94,-4.085,-.005,6.38],
    [3.065,-8.15,3.35,-4.34,-.005,6.38],
    [5.925,-7.055,6.085,-4.35,3.02,6.38],
@@ -1647,7 +1647,7 @@ async function attachSite(T,sc,exteriorPalette){
  const handle=doorPart('A20 dark lever handle',-dw+.115,.93,.125,.023,.045,darkGap);handle.position.z=.045;
  openingStates[doorKey]=false;openingTitles[doorKey]='Upper stair balcony door';openingPositions[doorKey]=sitePoint((a20.x0+a20.x1)/2,exitY,4.55);loadedOpenings.add(doorKey);moving.push({key:doorKey,obj:door,base:door.position.clone(),angle:Math.PI/2,v:0});
  const exitCeil=sitePoint(6.88,-7.60,6.35);box('Upper arrival white ceiling',...exitCeil,1.88,.045,1.10,stairCeil);
- const corridor= floor('Upper arrival tiled corridor extension',6.49,-8.15,7.49,-9.15,3.5,stairTile);
+ const corridor= floor('Upper arrival tiled corridor extension',6.67,-8.15,7.82,-9.15,3.5,stairTile);
  // The north frontage is outside the stair route; guard the closed door for walking.
  stairShellAudit.exitDoor={width:dw,height:dh,key:doorKey,plane:exitY,provisionalOffsets:true};
 
