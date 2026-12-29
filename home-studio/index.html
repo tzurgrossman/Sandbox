@@ -781,7 +781,7 @@ B('sidewall','#e5e3dc',0,-1.85,1.525,3.55,.20,3.05,3.9);
 kitchenSet();architectureDetails();
 objects=objects.filter(o=>o.tag!=='terrace');
 correctGlazing();buildExterior();
-terraceBuildAudit={fittings:objects.filter(o=>o.tag==='extFittings'&&o.v.length).length,skirting:objects.filter(o=>o.tag==='extSkirting'&&o.v.length).length,proposed:objects.filter(o=>['extKitchen','extScreen','extRoof','extRoofSuntuf'].includes(o.tag)&&o.v.length).length,kitchenParts:objects.filter(o=>o.tag==='extKitchen'&&o.v.length).length,roofParts:objects.filter(o=>['extRoof','extRoofSuntuf'].includes(o.tag)&&o.v.length).length,suntufParts:objects.filter(o=>o.tag==='extRoofSuntuf'&&o.v.length).length,screenParts:objects.filter(o=>o.tag==='extScreen'&&o.v.length).length};
+terraceBuildAudit={fittings:objects.filter(o=>o.tag==='extFittings'&&o.v.length).length,skirting:objects.filter(o=>o.tag==='extSkirting'&&o.v.length).length,proposed:objects.filter(o=>['extKitchen','extScreen','extRoof','extRoofSuntuf'].includes(o.tag)&&o.v.length).length,kitchenParts:objects.filter(o=>o.tag==='extKitchen'&&o.v.length).length,roofParts:objects.filter(o=>['extRoof','extRoofSuntuf'].includes(o.tag)&&o.v.length).length,suntufParts:objects.filter(o=>o.tag==='extRoofSuntuf'&&o.v.length).length,suntufVertices:objects.filter(o=>o.tag==='extRoofSuntuf').reduce((n,o)=>n+o.v.length/11,0),screenParts:objects.filter(o=>o.tag==='extScreen'&&o.v.length).length};
 let first=objects.length;sofa(D.main,true);for(let o of objects.slice(first))o.tag='mainsofa';sofa(D.small,false);diningSet();diningPendant();coffeeTable();
 for(let q of [D.main,D.small])softShadow(q.x+q.w/2,q.z+q.l/2,q.w*.83,q.l*.68,.24);
 softShadow(D.table.x,D.table.z,.68,.68,.19);softShadow(D.dining.x,D.dining.z,.80,D.dining.l*.66,.15);
