@@ -52,6 +52,7 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   const j=d.joinery;for(const [key,w,depth,h,doors] of [['N1',1.14,.55,2.65,2],['N6',3.87,.49,3.05,6],['N7',2.58,.60,3.05,5]]){
     const a=j[key];assert.deepEqual([a.width,a.depth,a.height,a.renderedDoorCount],[w,depth,h,doors]);assert.ok(a.meshCount>10);const axis=key==='N7'?0:2;assert.ok(Math.abs(a.renderedBounds[axis]-w)<.015,JSON.stringify(a));assert.ok(Math.abs(a.renderedBounds[1]-h)<.015,JSON.stringify(a));
   }assert.equal(j.N2.width,1.26);assert.equal(j.N2.floor,'parquet per 2026-05-05 p3');assert.equal(d.beds,5);results.push({check:'N1 N2 N6 N7 rendered joinery dimensions and distinct master bedroom',joinery:j});
+  const master=d.masterBedroom;assert.ok(master.fanBlades===3&&master.trackHeads===5&&master.wardrobeDoors===5);assert.ok(master.windows.length>=1&&master.windows.every(w=>w.clear&&w.size[1]>.5));results.push({check:'photo-reconciled master suite fixtures and imported glazing',master});
   checkpoint('geometry and movement checks');
    const gameKeys=['kitchenUnit1_0','kitchenUnit0_0','kidsDrawer0','kidsUpperCab0','entryDrawer0','entryCab0','corridorCab0','masterCab0','chair0','tvPower'];
    const auditGame=()=>page.evaluate(keys=>window.houseStudio.openingAudit().filter(a=>keys.includes(a.key)),gameKeys);
