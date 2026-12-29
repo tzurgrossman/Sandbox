@@ -14,9 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-24.04]
+        os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 14
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
         with:
