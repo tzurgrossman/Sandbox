@@ -1,9 +1,11 @@
 {
   "views": [
+    "Kitchen",
+    "Dining room",
+    "Living room",
+    "Entrance niche",
     "Corridor storage",
     "Master wardrobe",
-    "Kids bath · tub",
-    "Kids bath · vanity",
-    "Living room"
+    "Kids bath · vanity"
   ]
 }
