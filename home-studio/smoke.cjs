@@ -12,7 +12,7 @@ const qaViews=[...new Set(process.env.HOUSE_STUDIO_QA_ALL==='true'?allViews:proc
 assert.ok(qaViews.length>0&&qaViews.every(v=>typeof v==='string'),'Invalid focused QA views');
 const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Date.now(),timings={};function checkpoint(name){timings[name]=Date.now()-started;console.log('QA timing',name,timings[name]+'ms')}
 (async()=>{
- fs.mkdirSync('house-studio-results',{recursive:true});const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(120000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));const results=[];
+ fs.mkdirSync('house-studio-results',{recursive:true});const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(120000);const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&/THREE\.WebGLProgram|Shader Error|VALIDATE_STATUS/.test(m.text()))errors.push(m.text());});const results=[];
  try{
  const qaUrl=new URL(process.env.HOUSE_STUDIO_QA_URL||'http://127.0.0.1:8765/home-studio/');qaUrl.searchParams.set('test','1');qaUrl.searchParams.set('qaRes','960');if(process.env.HOUSE_STUDIO_QA_URL)qaUrl.searchParams.set('qaBuild',process.env.GITHUB_SHA||'R11');const response=await page.goto(qaUrl.toString(),{waitUntil:'domcontentloaded',timeout:60000});assert.ok(response?.ok(),'Application HTTP failure');if(process.env.HOUSE_STUDIO_QA_URL)assert.equal(await response.text(),html,'Live HTML differs from checked-out commit');checkpoint('navigation');
  await page.waitForFunction(()=>window.houseStudio?.getState().engine==='three-ultra'&&window.renderLab.getState().ready,{},{timeout:120000});
@@ -21,6 +21,16 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   const workload=await page.evaluate(()=>window.houseStudio.qaRenderWorkload());
   console.log('R62 same-camera render workload',JSON.stringify(workload));
   assert.equal(workload.engine,'three-ultra',workload.error);
+  assert.equal(workload.full.shaderHotPath.enabled,true,JSON.stringify(workload.full.shaderHotPath));
+  const motionBudget=await page.evaluate(()=>window.houseStudio.qaMotionBudget());
+  console.log('R65 actual motion light budget',JSON.stringify(motionBudget));
+  assert.equal(motionBudget.engine,'three-ultra',motionBudget.error);
+  assert.equal(motionBudget.exact.lightCulling.approximate,false);
+  assert.equal(motionBudget.adaptive.lightCulling.approximate,true);
+  assert.ok(motionBudget.adaptive.lightCulling.area<=4&&motionBudget.adaptive.lightCulling.spot<=8&&motionBudget.adaptive.lightCulling.point<=4);
+  assert.equal(motionBudget.settled.lightCulling.approximate,false);
+  assert.equal(motionBudget.settled.depthReuseActive,false);
+  results.push({check:'R65 bundled GLSL patch active and full lighting restored after responsive motion',motionBudget});
   assert.equal(workload.full.depthReuseActive,false);
   assert.equal(workload.moving.depthReuseActive,true,'Motion must reuse beauty-pass depth');
   assert.equal(workload.moving.depthReuseFrames,workload.full.depthReuseFrames+1);
