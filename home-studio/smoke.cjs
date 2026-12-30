@@ -31,6 +31,7 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   assert.equal(motionBudget.adaptive.lightCulling.approximate,true);
   assert.ok(motionBudget.adaptive.lightCulling.area<=4&&motionBudget.adaptive.lightCulling.spot<=8&&motionBudget.adaptive.lightCulling.point<=4);
   assert.equal(motionBudget.settled.lightCulling.approximate,false);
+  assert.equal(motionBudget.settled.lightCulling.stableFull,true);assert.equal(motionBudget.adaptive.lightCulling.stableFull,false);assert.ok(motionBudget.settled.lightCulling.point>=motionBudget.exact.lightCulling.point&&motionBudget.settled.lightCulling.spot>=motionBudget.exact.lightCulling.spot&&motionBudget.settled.lightCulling.area>=motionBudget.exact.lightCulling.area);
   assert.equal(motionBudget.settled.depthReuseActive,false);
   results.push({check:'R65 bundled GLSL patch active and full lighting restored after responsive motion',motionBudget});
   assert.equal(workload.full.depthReuseActive,false);
