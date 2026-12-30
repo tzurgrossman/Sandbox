@@ -19,6 +19,7 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
  let state=await page.evaluate(()=>window.houseStudio.getState());assert.equal(state.mode,'walk');assert.equal(await page.locator('#labEngine').isVisible(),false);results.push({check:'default walk and dedicated renderer',state});
  async function verifyMotionWorkload(){
   const step=await page.evaluate(()=>window.houseStudio.qaWalkStep());assert.equal(step.corner.slide,true);assert.equal(step.corner.x,0);assert.equal(step.corner.z,.04);assert.equal(step.wall.bx,true);assert.equal(step.wall.x,0);assert.equal(step.wall.z,.04);assert.equal(step.unsupported.x,0);assert.equal(step.unsupported.z,0);results.push({check:'R68 supported-floor corner sliding and no wall or unsupported-floor bypass',step});
+  const viewSwitch=await page.evaluate(()=>window.houseStudio.qaViewSwitch());assert.equal(viewSwitch.engine,'three-ultra',viewSwitch.error);assert.deepEqual(viewSwitch.actual,viewSwitch.expected);assert.equal(viewSwitch.pending,false);assert.equal(viewSwitch.view.lastName,'Kitchen switch QA');assert.ok(Number.isFinite(viewSwitch.view.lastSubmitMs));console.log('R71 saved-view preview',JSON.stringify(viewSwitch));results.push({check:'R71 selected camera rendered immediately in preview path',viewSwitch});
   const workload=await page.evaluate(()=>window.houseStudio.qaRenderWorkload());
   console.log('R62 same-camera render workload',JSON.stringify(workload));
   assert.equal(workload.engine,'three-ultra',workload.error);
