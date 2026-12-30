@@ -17,8 +17,21 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
  const qaUrl=new URL(process.env.HOUSE_STUDIO_QA_URL||'http://127.0.0.1:8765/home-studio/');qaUrl.searchParams.set('test','1');qaUrl.searchParams.set('qaRes','960');if(process.env.HOUSE_STUDIO_QA_URL)qaUrl.searchParams.set('qaBuild',process.env.GITHUB_SHA||'R11');const response=await page.goto(qaUrl.toString(),{waitUntil:'domcontentloaded',timeout:60000});assert.ok(response?.ok(),'Application HTTP failure');if(process.env.HOUSE_STUDIO_QA_URL)assert.equal(await response.text(),html,'Live HTML differs from checked-out commit');checkpoint('navigation');
  await page.waitForFunction(()=>window.houseStudio?.getState().engine==='three-ultra'&&window.renderLab.getState().ready,{},{timeout:120000});
  let state=await page.evaluate(()=>window.houseStudio.getState());assert.equal(state.mode,'walk');assert.equal(await page.locator('#labEngine').isVisible(),false);results.push({check:'default walk and dedicated renderer',state});
+ async function verifyMotionWorkload(){
+  const workload=await page.evaluate(()=>window.houseStudio.qaRenderWorkload());
+  console.log('R62 same-camera render workload',JSON.stringify(workload));
+  assert.equal(workload.engine,'three-ultra',workload.error);
+  assert.equal(workload.full.depthReuseActive,false);
+  assert.equal(workload.moving.depthReuseActive,true,'Motion must reuse beauty-pass depth');
+  assert.equal(workload.moving.depthReuseFrames,workload.full.depthReuseFrames+1);
+  assert.equal(workload.moving.fullAOFrames,workload.full.fullAOFrames);
+  assert.equal(workload.restored.depthReuseActive,false,'Stationary GTAO must be restored');
+  assert.ok(workload.moving.drawCalls<workload.restored.drawCalls,'Motion must submit fewer draw calls');
+  assert.ok(workload.moving.triangles<workload.restored.triangles,'Motion must submit fewer triangles');
+  results.push({check:'R62 same-camera single geometry pass while moving; stationary GTAO restored',workload});
+ }
  if(quick){
-  await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:180000});const s=await page.evaluate(()=>window.houseStudio.getState());assert.ok(s.siteReady,s.siteLoadError||'Site missing');checkpoint('site ready');
+  await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:180000});const s=await page.evaluate(()=>window.houseStudio.getState());assert.ok(s.siteReady,s.siteLoadError||'Site missing');checkpoint('site ready');await verifyMotionWorkload();
   const stairFinish=await page.evaluate(()=>window.houseStudio.geometryAudit().stairShell);assert.ok(stairFinish.eastSeamRays.every(r=>r.first==='Stair east continuous return wall'&&Math.abs(r.distance-.38)<.005),JSON.stringify(stairFinish.eastSeamRays));assert.ok(stairFinish.ceilingRays.every(r=>r.first==='Stairwell white ceiling'&&r.color==='ffffff'&&Math.abs(r.height-6.3275)<.005),JSON.stringify(stairFinish.ceilingRays));assert.ok(stairFinish.acMount.gap<.002,JSON.stringify(stairFinish.acMount));results.push({check:'first-hit continuous stair return, white ceiling and flush AC mount',stairFinish});
   // Actual keyboard and pointer inputs on a clear section of the living room.
   await page.evaluate(()=>window.houseStudio.walkPlace('Navigation QA',[1.0,0,3.6],[1.0,1.65,4.6]));
@@ -138,7 +151,7 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   const sky=await page.evaluate(()=>{const e=document.getElementById('sunDate'),t=document.getElementById('sunTime');e.value='2026-12-24';const samples=[];for(const n of [0,360,720,1080,1320]){t.value=n;t.dispatchEvent(new Event('input',{bubbles:true}));samples.push({minute:n,...window.houseStudio.celestial()});}return samples;});assert.ok(sky.every(a=>a.moon.illuminated>=0&&a.moon.illuminated<=1&&a.moon.az>=0&&a.moon.az<360&&a.moon.distanceKm>340000&&a.moon.distanceKm<420000));assert.ok(sky.some(a=>a.sun.alt>0)&&sky.some(a=>a.sun.alt<0)&&sky.some(a=>a.moon.alt>0));results.push({check:'selected-time celestial ephemeris',sky});
   for(const [label,sample,body] of [['Sun',sky.find(a=>a.sun.alt>10),'sun'],['Moon',sky.find(a=>a.moon.alt>8&&a.moon.alt<35&&a.sun.alt<0),'moon']]){if(!sample)continue;await page.evaluate(({minute,body})=>{const t=document.getElementById('sunTime');t.value=minute;t.dispatchEvent(new Event('input',{bubbles:true}));const a=window.houseStudio.celestial()[body],rad=Math.PI/180,h=a.alt*rad,b=(a.az-Number(document.getElementById('sunBearing').value))*rad,p=[2.6,0,12.3],d=[-Math.cos(h)*Math.sin(b),Math.sin(h),Math.cos(h)*Math.cos(b)];window.houseStudio.walkPlace('Celestial QA',p,[p[0]+d[0]*10,1.65+d[1]*10,p[2]+d[2]*10]);},{minute:sample.minute,body});const raw=await page.evaluate(w=>window.houseStudio.qaCapture(w),captureWidth);fs.writeFileSync('house-studio-results/celestial-'+label+'.png',Buffer.from(raw,'base64'));const st=await page.evaluate(()=>window.renderLab.getState().stats.celestial);assert.equal(st[body].visible,true);const image=PNG.sync.read(Buffer.from(raw,'base64'));assert.ok(image.width>0&&image.height>0);results.push({check:label+' rendered above horizon',state:st});}results.push({check:'actual fixed-camera winter roof comparison and roof-aware fill',views});assert.deepEqual(errors,[]);return;
  }
- await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:240000});state=await page.evaluate(()=>window.houseStudio.getState());assert.ok(state.siteReady,state.siteLoadError||'Site missing');
+ await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:240000});state=await page.evaluate(()=>window.houseStudio.getState());assert.ok(state.siteReady,state.siteLoadError||'Site missing');await verifyMotionWorkload();
  await page.locator('body').evaluate(el=>el.focus());await page.keyboard.press('ArrowLeft');await page.waitForFunction(y=>window.houseStudio.getState().yaw>y+.02,state.yaw,{timeout:30000});
  let left=await page.evaluate(()=>window.houseStudio.getState());assert.ok(left.yaw>state.yaw+.02,'Left must turn left');
  await page.keyboard.press('ArrowRight');await page.waitForFunction(y=>window.houseStudio.getState().yaw<y-.02,left.yaw,{timeout:30000});
