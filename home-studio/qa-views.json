@@ -1,5 +1,8 @@
 {
   "views": [
+    "Upper central room · open landing",
+    "Upper central room · doors",
+    "Upper terrace · south parapet",
     "Front stone · oblique",
     "Entrance beam · underside",
     "Front stair tower · exterior light",
@@ -36,13 +39,11 @@
     "Upper terrace · garden outlook",
     "Upper rear terrace · railing",
     "Upper recess · street outlook",
-    "Upper terrace · south railing",
     "Upper slider · interior",
     "Parents bath · exterior window",
     "Entry stairs · retaining wall",
     "West facade · stair window",
     "West facade · service door",
-    "Upper rear terrace · west return",
-    "Upper central room · doors"
+    "Upper rear terrace · west return"
   ]
 }
