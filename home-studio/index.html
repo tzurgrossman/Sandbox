@@ -2835,11 +2835,11 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){hsTrace('site loader s
  // parallel line. A recessed trim needs solid support across its entire disk.
  const beamShell=group.children.filter(o=>o.isMesh&&/entrance beam|front.*beam|porch.*beam/i.test(o.name));
  const ceilingShell=group.children.filter(o=>o.isMesh&&/envelope|soffit|ceiling|beam/i.test(o.name));
- const up=new T.Vector3(0,1,0),beamUsed=[];
+ const fixtureMountUp=new T.Vector3(0,1,0),beamUsed=[];
  function ceilingFootprint(x,z,meshes,r){
-  const hit=supportRay(new T.Vector3(x,2.10,z),up,meshes,1.65,true);if(!hit)return null;
+  const hit=supportRay(new T.Vector3(x,2.10,z),fixtureMountUp,meshes,1.65,true);if(!hit)return null;
   for(const [dx,dz] of [[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]]){
-   const f=supportRay(new T.Vector3(x+dx,2.10,z+dz),up,meshes,1.65,true);if(!f||Math.abs(f.point.y-hit.point.y)>.015)return null;
+   const f=supportRay(new T.Vector3(x+dx,2.10,z+dz),fixtureMountUp,meshes,1.65,true);if(!f||Math.abs(f.point.y-hit.point.y)>.015)return null;
   }return hit;
  }
  function findSoffit(x,z,meshes,r,spread){
