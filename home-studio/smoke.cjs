@@ -29,6 +29,16 @@ const captureWidth=Number(process.env.HOUSE_STUDIO_QA_RES||960);const started=Da
   assert.ok(workload.moving.drawCalls<workload.restored.drawCalls,'Motion must submit fewer draw calls');
   assert.ok(workload.moving.triangles<workload.restored.triangles,'Motion must submit fewer triangles');
   results.push({check:'R62 same-camera single geometry pass while moving; stationary GTAO restored',workload});
+  const visibility=await page.evaluate(()=>window.houseStudio.qaOcclusion());
+  assert.equal(visibility.engine,'three-ultra',visibility.error);
+  const a=PNG.sync.read(Buffer.from(visibility.reference.png,'base64')),b=PNG.sync.read(Buffer.from(visibility.optimized.png,'base64'));
+  assert.equal(a.width,b.width);assert.equal(a.height,b.height);
+  let sum=0,changed=0;for(let i=0;i<a.data.length;i+=4){let max=0;for(let c=0;c<3;c++){const d=Math.abs(a.data[i+c]-b.data[i+c]);sum+=d;max=Math.max(max,d);}if(max>8)changed++;}
+  const comparison={meanRGBDelta:sum/(a.width*a.height*3),changedFraction:changed/(a.width*a.height),reference:visibility.reference.frame,optimized:visibility.optimized.frame};
+  console.log('R63 same-camera occlusion comparison',JSON.stringify(comparison));results.push({check:'Conservative wall visibility, same camera',comparison});
+  fs.writeFileSync('house-studio-results/occlusion-reference.png',Buffer.from(visibility.reference.png,'base64'));fs.writeFileSync('house-studio-results/occlusion-optimized.png',Buffer.from(visibility.optimized.png,'base64'));
+  assert.ok(comparison.meanRGBDelta<=1&&comparison.changedFraction<=.01,'Occlusion changed visible pixels: '+JSON.stringify(comparison));
+  assert.ok(comparison.optimized.drawCalls<=comparison.reference.drawCalls,'Occlusion increased draw calls');
  }
  if(quick){
   await page.waitForFunction(()=>{const s=window.houseStudio.getState();return s.siteReady||!!s.siteLoadError},{},{timeout:180000});const s=await page.evaluate(()=>window.houseStudio.getState());assert.ok(s.siteReady,s.siteLoadError||'Site missing');checkpoint('site ready');await verifyMotionWorkload();
