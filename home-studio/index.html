@@ -1389,6 +1389,8 @@ function mapExteriorUV(T,geo,kind){
  }geo.setAttribute('uv',new T.BufferAttribute(uv,2));
 }
 async function attachSite(T,sc,exteriorPalette,tvTexture){hsTrace('site loader start');
+ // Initialize before any geometry builder can call the hoisted rounded() helper.
+ const roundedGeometryCache=new Map();
  const [{GLTFLoader},{mergeGeometries},{RoundedBoxGeometry}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/BufferGeometryUtils.js'),import('three/addons/geometries/RoundedBoxGeometry.js')]);
  hsTrace('site addons imported');let bytes;
  if(compactPhone){bytes=new Uint8Array(18004892);let offset=0;for(let i=0;i<13;i++){const response=await fetch('../model/part-'+String(i).padStart(2,'0')+'.bin');if(!response.ok)throw Error('V10 model part '+i+' HTTP '+response.status);const p=new Uint8Array(await response.arrayBuffer());bytes.set(p,offset);offset+=p.byteLength;}if(offset!==bytes.length)throw Error('Incomplete V10 model');}
@@ -1908,8 +1910,7 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){hsTrace('site loader s
 
  // High-detail fixtures retain the previous plan-based footprints; products remain indicative.
  function solid(name,geo,mat,x,y,z){const m=new T.Mesh(geo,mat);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
- // R56: identical rounded parts share immutable geometry; dimensions and tessellation are unchanged.
- const roundedGeometryCache=new Map();
+ // Identical rounded parts share immutable geometry; dimensions and tessellation are unchanged.
  function rounded(name,x,y,z,w,h,d,mat,r=.025){const radius=Math.min(r,w*.49,h*.49,d*.49),key=[w,h,d,radius].join('|');let geo=roundedGeometryCache.get(key);if(!geo){geo=new RoundedBoxGeometry(w,h,d,3,radius);roundedGeometryCache.set(key,geo);}return solid(name,geo,mat,x,y,z)}
  function movableFurniture(key,first,pivot,travel){
   const parts=group.children.slice(first),root=new T.Group();root.name=openingTitles[key]+' · moving assembly';root.position.set(...pivot);group.add(root);
@@ -3315,7 +3316,7 @@ function mountStudio(){
  const pretty={orbit:'Orbit',walk:'Walk',plan:'Floor plan',living:'Living room',wide:'Wide interior',kitchen:'Kitchen',dining:'Dining room',niche:'Dining niche',tv:'TV wall',glass:'Sliding doors',detail:'Furniture detail',sofaDetail:'Sofa detail',chairDetail:'Chair detail',whole:'Whole house',porch:'Terrace',outKitchen:'Outdoor kitchen',garden:'Garden',siteTop:'Overhead',siteSide:'Side view'};
  const app=el('div','',document.body);app.id='studioApp';
  const top=el('header','studio-top',app);top.style.display='flex';
- const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R56');
+ const brand=el('div','studio-brand',top),mark=el('span','studio-mark',brand,'⌂');mark.setAttribute('aria-hidden','true');const brandText=el('div','',brand);el('strong','',brandText,'Home Studio');el('small','',brandText,'Gesher HaZiv · House & garden · R57');
  const tools=el('div','studio-tools',top),navModes=el('div','studio-segment',tools);navModes.setAttribute('role','group');navModes.setAttribute('aria-label','Navigation mode');
  function viewButton(parent,key){const b=originalButtons.get(key);if(!b)throw Error('Missing camera '+key);b.textContent=pretty[key];b.setAttribute('aria-label',pretty[key]);parent.append(b);return b}
  for(const k of ['orbit','walk','plan'])viewButton(navModes,k);
