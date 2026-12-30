@@ -622,6 +622,8 @@ function roofConfig(){
  if(c.p!=='none'){
   add('p','frame',0,-580,280,510,10,14);add('p','frame',0,-100,280,510,10,14);
   add('p','frame',0,-570,280,8,470,14);add('p','frame',502,-570,280,8,470,14);
+  // Planned fan support also participates in the analytical roof/shading geometry.
+  add('p','fan-support',8,-339,280,494,8,7);
   const a=extSlats(470,c.pw,c.pg);for(let i=0;i<a.n;i++)add('p','slat',8,-570+a.margin+i*(c.pw+c.pg),280,494,c.pw,c.pd??4);
   if(c.p==='opaque')add('p','opaque',0,-580,294,510,490,1);else if(c.p==='clear')out.push(...suntufComponents(c,'p',0,-580,510,490));
  }
@@ -777,7 +779,6 @@ function correctGlazing(){
   // Installed wall-mounted lights are independent of proposed roof.
 
   // White support fixed to a real cross-member across the pergola; no floating rod between slats.
-  EB('extRoof',c.alu,0,0,-339,280,510,8,7);
   const fp=EP(255,-335,0);
   R('extRoof','#f0efe9',0,fp[0],2.775,fp[2],.085,0,.05);
   R('extRoof','#f0efe9',0,fp[0],2.698,fp[2],.013,0,.104);
