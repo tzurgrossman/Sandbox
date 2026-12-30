@@ -2947,7 +2947,7 @@ async function attachSite(T,sc,exteriorPalette,tvTexture){hsTrace('site loader s
  function utilityWall(label,x0,x1,y0,y1){const p=sitePoint((x0+x1)/2,(y0+y1)/2,-.25),m=box(label,...p,x1-x0,1.30,Math.abs(y0-y1),utilityMat);
   m.geometry.translate(...p);mapExteriorUV(T,m.geometry,'stucco');m.geometry.translate(-p[0],-p[1],-p[2]);m.userData.opaqueOccluder=true;boundaryMeshes.push(m);frontageAudit.utilityWalls.push(m);
   box(label+' coping',p[0],.415,p[2],x1-x0+.035,.035,Math.abs(y0-y1)+.035,utilityCap);
-  guardSegments.push({a:sitePoint((x0+x1)/2,y0,-.75),b:sitePoint((x0+x1)/2,y1,-.75)});
+  guardSegments.push(Math.abs(y0-y1)>x1-x0?{a:sitePoint((x0+x1)/2,y0,-.75),b:sitePoint((x0+x1)/2,y1,-.75)}:{a:sitePoint(x0,(y0+y1)/2,-.75),b:sitePoint(x1,(y0+y1)/2,-.75)});
   furnitureBounds.push({x:p[0],z:p[2],w:x1-x0,d:Math.abs(y0-y1),y:p[1],h:1.30});
  }
  utilityWall('Front east utility enclosure side',16.15,16.337,-.10,-2.05);
@@ -3277,8 +3277,8 @@ const kidsBedroomDoor=key==='roomDoor3',bathDoor=key==='roomDoor4'||key==='roomD
  const autoGlass=new T.MeshPhysicalMaterial({color:0x293d48,metalness:.15,roughness:.18,clearcoat:1}),autoRubber=material(0x17191a,.94),autoTrim=material(0x292c2e,.67),autoRim=new T.MeshStandardMaterial({color:0xc2c5c6,metalness:.8,roughness:.32}),autoRed=material(0x992d29,.35),autoLamp=material(0xe4e9e9,.22);
  function autoLoft(name,x,y,z,w,l,sections,mat){
   const pos=[],idx=[];for(const [f,half,bottom,top] of sections){const zz=f*l;for(const [u,v] of [[-.78,0],[-1,.19],[-1,.72],[-.83,1],[.83,1],[1,.72],[1,.19],[.78,0]])pos.push(u*w*half,bottom+(top-bottom)*v,zz);}
-  for(let i=0;i<sections.length-1;i++)for(let j=0;j<8;j++){const a=i*8+j,b=i*8+(j+1)%8,c=b+8,d=a+8;idx.push(a,b,c,a,c,d);}
-  const end=(sections.length-1)*8;for(let j=1;j<7;j++){idx.push(0,j+1,j,end,end+j,end+j+1);}
+  for(let i=0;i<sections.length-1;i++)for(let j=0;j<8;j++){const a=i*8+j,b=i*8+(j+1)%8,c=b+8,d=a+8;idx.push(a,c,b,a,d,c);}
+  const end=(sections.length-1)*8;for(let j=1;j<7;j++){idx.push(0,j,j+1,end,end+j+1,end+j);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=solid('Occupied · '+name,g,mat,x,y,z);livedAudit.props++;return m;
  }
  function parkedCar(x,y,z,w,l,body){
