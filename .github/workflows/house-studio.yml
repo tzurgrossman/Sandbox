@@ -15,7 +15,7 @@ on:
       suite:
         description: Browser suite
         type: choice
-        options: [quick, full]
+        options: [quick, full, life]
         default: quick
       views:
         description: 'Optional pipe-separated focused view names (manual browser QA)'
@@ -64,8 +64,9 @@ jobs:
     # Expensive regression is independent of release-ready. Branch pushes only run the static gate.
     if: github.ref_name == 'main' || github.event_name == 'workflow_dispatch'
     strategy:
+      fail-fast: false
       matrix:
-        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.suite == 'full' && '["full"]' || '["quick"]') || '["full"]') }}
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.suite == 'full' && '["full"]' || (inputs.suite == 'life' && '["life"]' || '["quick"]')) || '["full","life"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -100,7 +101,7 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           python3 -m http.server 8765 >/tmp/house-studio-http.log 2>&1 &
-          if [ "$SUITE" = quick ]; then node home-studio/smoke.cjs --quick; else node home-studio/smoke.cjs; fi
+          if [ "$SUITE" = quick ]; then node home-studio/smoke.cjs --quick; elif [ "$SUITE" = life ]; then node home-studio/smoke.cjs --life; else node home-studio/smoke.cjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
